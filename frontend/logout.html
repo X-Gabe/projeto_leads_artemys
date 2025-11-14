@@ -16,12 +16,10 @@
       </div>
     </section>
   </main>
-
   <script>
-    // Enviar telemetria de encerramento
     (async () => {
       try {
-        await fetch("https://api.portal.empresa.com.br/api/post-logout", {
+        await fetch("https://api.portal.empresa.com.br/api/v1/post-logout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -33,7 +31,7 @@
             uptime_sec: "$(uptime-secs)"
           })
         });
-      } catch (e) {}
+      } catch(e){}
     })();
   </script>
 </body>
