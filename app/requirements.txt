@@ -1,0 +1,21 @@
+flask>=3.0,<4​
+
+gunicorn>=21.2,<22 # produção WSGI​
+
+flask-cors>=4.0,<5 # CORS controlado​
+
+sqlalchemy>=2.0,<3 # ORM​
+
+alembic>=1.16,<2 # migrações​
+
+pymysql>=1.1,<2 # driver MySQL puro Python (alternativa ao mysqlclient)​
+
+pydantic>=2.7,<3 # validação de payloads​
+
+httpx[http2]>=0.27,<0.28 # chamadas HTTP (ex.: integrações)​
+
+python-dotenv>=1.0,<2 # carregar .env​
+
+tenacity>=8.2,<9 # retries externos​
+
+structlog>=24.1,<25 # logging estruturado
