@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro - Passo 1</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>Cadastro - Passo 1 de 4</h1>
+                <p>Informacoes Pessoais</p>
+            </div>
+            
+            <form id="step1Form">
+                <div class="field">
+                    <label for="name">Nome Completo *</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                
+                <div class="field">
+                    <label for="phone">Telefone *</label>
+                    <input type="tel" id="phone" name="phone" placeholder="(11) 99999-9999" required>
+                </div>
+                
+                <div class="field">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email" placeholder="seu@email.com" required>
+                </div>
+                
+                <div class="checkbox-field">
+                    <input type="checkbox" id="lgpd" name="lgpd" required>
+                    <label for="lgpd">Concordo em receber comunicacoes e de acordo com a Politica de Privacidade e Termos *</label>
+                </div>
+                
+                <div id="error" class="error-message"></div>
+                
+                <button type="submit" class="btn-primary">Prosseguir</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('step1Form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const phone = document.getElementById('phone').value;
+            const email = document.getElementById('email').value;
+            const lgpd = document.getElementById('lgpd').checked;
+            
+            if (!lgpd) {
+                document.getElementById('error').textContent = 'Voc deve concordar com a Politica de Privacidade';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/v1/onboarding', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phone, email, lgpd_consent: true })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = `step2.html?id=${data.onboarding_id}`;
+                } else {
+                    const error = await response.json();
+                    document.getElementById('error').textContent = error.message || 'Erro ao criar cadastro';
+                }
+            } catch (err) {
+                document.getElementById('error').textContent = 'Erro de conexao. Tente novamente.';
+            }
+        });
+    </script>
+</body>
+</html>
