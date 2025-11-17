@@ -1,169 +1,170 @@
-# Trilha de Onboarding do Projeto Leads Artemys
+# Trilha de Onboarding do Projeto Leads Artemys - 2 Fases
 
 ## Visão Geral
-Trilha de cadastro com 4 etapas sequenciais para conversão de visitantes em leads verificados. Cada etapa possui timeout de 30 minutos para confirmar via OTP.
+
+Fluxo simplificado com **2 fases** para onboarding de leads com verificação de telefone e e-mail. Cada fase possui timeout específico para confirmação via OTP.
 
 ## Fluxo Sequencial
 
-### ETAPA 1: Criação de Perfil
-**Objetivo**: Coletar dados básicos e obter consentimento LGPD
+### FASE 1: Registro Inicial e Verificação de Telefone
+
+**Objetivo**: Coletar dados básicos e validar propriedade do número de telefone
 
 **Dados coletados**:
+
 - Nome completo (mínimo 5 caracteres)
 - Telefone (formato: 11 99999-9999 ou +55 11 99999-9999)
 - ✅ Consentimento LGPD (obrigatório)
 
 **Fluxo**:
+
 1. Usuário acessa portal e clica em "Criar Conta"
-2. Preenche formulário com nome e telefone
-3. Marca checkbox de consentimento LGPD
-4. Clica "Próximo"
-5. Sistema cria registro em `users` e `onboarding_progress`
-6. Usuário avança para Etapa 2
+2. Preenche formulário com nome, telefone e aceita consentimento LGPD
+3. Clica "Próximo"
+4. Sistema cria registro e envia OTP via SMS para o número informado
+5. Usuário insere código OTP de 6 dígitos (válido por 5 minutos)
+6. Sistema valida OTP e marca `phone_verified = true`
+7. Usuário avança para Fase 2
 
-**Endpoint**:
+**Endpoints**:
+
 ```
-POST /api/v1/onboarding/step1
-
-Body:
-{
+# Fase 1a: Registro e envio de OTP
+POST /api/v1/access/register
+Body: {
   "full_name": "João Silva",
   "phone": "11 99999-9999",
   "lgpd_consent": true
 }
-
-Response:
-{
-  "onboarding_id": 123,
-  "current_step": 1,
-  "description": "Crie sua conta...",
-  "message": "Etapa 1 completa! Próximo: confirme seu telefone via OTP"
-}
-```
-
----
-
-### ETAPA 2: Verificação de Telefone
-**Objetivo**: Confirmar propriedade do número de telefone via OTP
-**Prazo**: 30 minutos
-
-**Fluxo**:
-1. Usuário vê tela "Confirme seu telefone"
-2. Clica em "Enviar OTP"
-3. Sistema envia código 6 dígitos via SMS
-4. Usuário insere o código
-5. Sistema valida e marca `phone_verified = true`
-6. Avança para Etapa 3
-
-**Endpoints**:
-```
-# Enviar OTP
-POST /api/v1/onboarding/{id}/step2-send-otp
-
-Response:
-{
-  "transaction_id": 123,
-  "message": "OTP enviado para +5511999999999",
-  "expires_in_seconds": 1800
+Response: {
+  "access_id": "abc123",
+  "current_phase": 1,
+  "message": "OTP enviado para +55 11 99999-9999",
+  "expires_in_seconds": 300
 }
 
-# Verificar OTP
-POST /api/v1/onboarding/{id}/step2-verify
-
-Body:
-{
+# Fase 1b: Verificação de OTP do Telefone
+POST /api/v1/access/verify-phone
+Body: {
+  "access_id": "abc123",
   "otp": "123456"
 }
-
-Response:
-{
+Response: {
   "ok": true,
-  "current_step": 3,
-  "description": "Confirme seu e-mail via OTP...",
-  "message": "Telefone verificado! Agora confirme seu e-mail."
+  "current_phase": 2,
+  "message": "Telefone verificado! Agora confirme seu e-mail.",
+  "token": "token_phase_2"
 }
 ```
 
----
+### FASE 2: Renovação e Verificação de E-mail
 
-### ETAPA 3: Verificação de E-mail
-**Objetivo**: Confirmar endereço de e-mail via OTP
-**Prazo**: 30 minutos
+**Objetivo**: Confirmar endereço de e-mail para acesso persistente
 
 **Fluxo**:
-1. Usuário vê tela "Confirme seu e-mail"
-2. Insere e-mail (ou confirma sugerido)
-3. Clica em "Enviar OTP"
-4. Sistema envia código via e-mail
-5. Usuário insere código
-6. Sistema marca `email_verified = true`
-7. Avança para Etapa 4
 
----
+1. Usuário vê tela "Renove seu acesso"
+2. Clica em "Renovar Acesso" ou insere e-mail manualmente
+3. Sistema envia OTP via e-mail (válido por 10 minutos)
+4. Usuário insere código OTP de 6 dígitos
+5. Sistema valida OTP e marca `email_verified = true`
+6. Exibe mensagem de sucesso com 30 minutos de contagem regressiva
+7. Sistema redireciona para página de sucesso
 
-### ETAPA 4: Verificação de CPF
-**Objetivo**: Confirmar CPF via OTP
-**Prazo**: 30 minutos
+**Endpoints**:
 
-**Fluxo**:
-1. Usuário vê tela "Confirme seu CPF"
-2. Insere CPF (111.444.777-35)
-3. Sistema valida dígitos verificadores
-4. Clica em "Enviar OTP"
-5. Código enviado via SMS
-6. Usuário insere código
-7. Sistema marca `cpf_verified = true` e `current_step = 5` (COMPLETED)
-8. Exibe mensagem de sucesso
+```
+# Fase 2a: Iniciar renovação de acesso
+POST /api/v1/access/renew
+Body: {
+  "token": "token_phase_2"
+}
+Response: {
+  "transaction_id": 789,
+  "email_sent": true,
+  "message": "OTP enviado para o e-mail fornecido",
+  "expires_in_seconds": 600
+}
 
----
+# Fase 2b: Verificação de OTP do E-mail
+POST /api/v1/access/verify-email
+Body: {
+  "transaction_id": 789,
+  "otp": "654321"
+}
+Response: {
+  "ok": true,
+  "status": "COMPLETED",
+  "message": "Onboarding concluído com sucesso!",
+  "session_valid_until": "2024-01-15T10:30:00Z"
+}
+```
 
 ## Estados e Transições
 
 ```
-STEP 1 (Profile)
+FASE 1a: Registro
     ↓ [preenchimento ok]
-STEP 2 (OTP Telefone) → [timeout/falha] → reenviar OTP
-    ↓ [OTP valido]
-STEP 3 (OTP E-mail) → [timeout/falha] → reenviar OTP  
-    ↓ [OTP valido]
-STEP 4 (OTP CPF) → [timeout/falha] → reenviar OTP
-    ↓ [OTP valido]
-STEP 5 (COMPLETED) ✅
+FASE 1b: OTP Telefone → [timeout/falha] → reenviar OTP
+    ↓ [OTP válido]
+FASE 2a: Requerer Renovação
+    ↓ [clique em renovar]
+FASE 2b: OTP E-mail → [timeout/falha] → reenviar OTP
+    ↓ [OTP válido]
+COMPLETADO ✅
 ```
 
 ## Timeouts e Reentrada
 
-- **Etapas 2, 3, 4**: 30 minutos de validade do OTP
-- Se expirar: usuário pode clicar "Reenviar OTP" na mesma etapa
-- Se sair/perder a sessão: pode retornar em qualquer etapa e recuperar progresso
+- **Fase 1b (OTP Telefone)**: 5 minutos de validade
+- **Fase 2b (OTP E-mail)**: 10 minutos de validade
+- Se expirar: usuário pode clicar "Reenviar OTP" na mesma fase
+- Se sair/perder a sessão: pode retornar em qualquer fase e recuperar progresso
 - Limite de 5 tentativas por OTP
 
 ## Banco de Dados
 
-**Tabela `onboarding_progress`**:
+**Tabela `access_session`**:
+
 - `id`: ID único
 - `user_id`: FK para `users.id`
-- `current_step`: 1-5
-- `current_step_expires_at`: Timeout para OTP
-- `lgpd_consent`: bool
+- `current_phase`: 1 ou 2
+- `phone`: Número de telefone
 - `phone_verified`: bool + `phone_verified_at`: timestamp
+- `email`: Endereço de e-mail
 - `email_verified`: bool + `email_verified_at`: timestamp
-- `cpf_verified`: bool + `cpf_verified_at`: timestamp
-- `completed_at`: timestamp quando step 5
+- `lgpd_consent`: bool + `lgpd_consent_date`: timestamp + `lgpd_consent_ip`: IP
+- `completed_at`: timestamp quando fase 2b completa
+- `expires_at`: Expiração da sessão
 
 ## Frontend (Portal Cativo)
 
-Páginas correspondentes:
-- `step1.html` — Formulário de perfil
-- `step2.html` — OTP de telefone
-- `step3.html` — OTP de e-mail
-- `step4.html` — OTP de CPF
-- `step5.html` — Sucesso/redirecionamento
+**Páginas e fluxo**:
+
+- `register.html` — Formulário de registro (Fase 1a)
+- `verify-phone.html` — OTP de telefone (Fase 1b)
+- `renew.html` — Requerer renovação (Fase 2a)
+- `verify-email.html` — OTP de e-mail (Fase 2b)
+- `success.html` — Sucesso/redirecionamento com contagem regressiva
+
+**JavaScript modulares**:
+
+- `js/register.js` — Lógica do formulário e submissão
+- `js/verify-phone.js` — Timer OTP e validação de telefone
+- `js/renew.js` — Lógica de renovação de acesso
+- `js/verify-email.js` — Verificação de e-mail com timer
+- `js/success.js` — Página de sucesso com contagem regressiva de 30 min
+- `js/utils.js` — Utilitários compartilhados (chamadas API, storage, formatação)
 
 ## LGPD e Conformidade
 
-✅ Consentimento explícito coletado em Step 1
-✅ Prova de consentimento armazenada (timestamp + IP)
-✅ Opção de revogação disponível pós-onboarding
-✅ Retenção: 12 meses após cadastro (configurável)
-✅ Direito ao esquecimento: deletar dados do usuário se solicitado
+✅ Consentimento explícito coletado em Fase 1a ✅ Prova de consentimento armazenada (timestamp + IP) ✅ Opção de revogação disponível pós-onboarding ✅ Retenção: 12 meses após cadastro (configurável) ✅ Direito ao esquecimento: deletar dados do usuário se solicitado
+
+## Melhorias em Relação à Versão Anterior
+
+- **Simplificação**: 4 fases → 2 fases
+- **Removídos requisitos de CPF**: Apenas telefone + e-mail
+- **API consolidada**: De 20+ endpoints para 5 endpoints
+- **Gerenciamento de sessão unificado**: Melhor tracking
+- **Código mais limpo**: Menos complexidade
+- **Deploy mais rápido**: Arquitetura simplificada
