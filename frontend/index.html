@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="utf-8">
   <meta http-equiv="x-ua-compatible" content="ie=edge">
@@ -7,19 +8,20 @@
   <title>Wi‑Fi Visitantes — Login</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
   <!-- Variáveis RouterOS HotSpot podem ser inseridas com $(var) -->
   <!-- Ex.: $(link-login), $(link-login-only), $(link-redirect), $(chap-id), $(chap-challenge), $(error) -->
   <main class="container">
     <section class="card">
       <header class="brand">
-        <img src="logo.png" alt="Empresa">
+        <img src="imagem/ChatGPT Image 16 de nov. de 2025, 09_59_43.png" alt="Empresa" width="30px">
         <h1>Wi‑Fi Visitantes</h1>
       </header>
 
       <p class="notice" id="cna-tip">Se a janela for “Assistente de rede”, conclua o login aqui e não abra um navegador separado.</p>
 
-      <form id="loginForm" method="post" action="$(link-login-only)">
+      <form id="loginForm" method="post" action="status.html">
         <input type="hidden" name="dst" value="$(link-redirect)">
         <input type="hidden" name="popup" value="true">
 
@@ -78,3 +80,4 @@
   </script>
 </body>
 </html>
+
