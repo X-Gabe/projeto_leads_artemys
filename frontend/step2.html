@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmacao Telefone - Passo 2</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>Confirmacao Telefone - Passo 2 de 4</h1>
+                <p>Verifique o codigo enviado para seu telefone</p>
+            </div>
+            
+            <div id="timerDiv" class="timer-info">\n                Codigo expira em: <span id="timer">30:00</span>
+            </div>
+            
+            <form id="step2Form">
+                <div class="field">
+                    <label for="otp">Codigo OTP (6 digitos) *</label>
+                    <input type="text" id="otp" name="otp" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+                </div>
+                
+                <div id="error" class="error-message"></div>
+                <div id="success" class="success-message"></div>
+                
+                <button type="submit" class="btn-primary">Verificar</button>
+                <button type="button" class="btn-secondary" onclick="resendOTP()">Reenviar Codigo</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const onboardingId = urlParams.get('id');
+        
+        if (!onboardingId) {
+            document.getElementById('error').textContent = 'ID de cadastro nao encontrado';
+        }
+        
+        function startTimer() {
+            let timeLeft = 1800;
+            setInterval(() => {
+                const mins = Math.floor(timeLeft / 60);
+                const secs = timeLeft % 60;
+                document.getElementById('timer').textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+                if (timeLeft <= 0) {
+                    document.getElementById('timerDiv').style.color = 'red';
+                    document.querySelector('form button[type=submit]').disabled = true;
+                }
+                timeLeft--;
+            }, 1000);
+        }
+        
+        function resendOTP() {
+            fetch(`/api/v1/onboarding/${onboardingId}/step2-send-otp`, {
+                method: 'POST'
+            }).then(r => r.json()).then(data => {
+                if (data.ok) {
+                    document.getElementById('success').textContent = 'Codigo enviado novamente';
+                    startTimer();
+                } else {
+                    document.getElementById('error').textContent = data.message || 'Erro ao enviar codigo';
+                }
+            }).catch(() => {
+                document.getElementById('error').textContent = 'Erro de conexao';
+            });
+        }
+        
+        document.getElementById('step2Form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const otp = document.getElementById('otp').value;
+            
+            try {
+                const response = await fetch(`/api/v1/onboarding/${onboardingId}/step2-verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ otp })
+                });
+                
+                const data = await response.json();
+                if (data.ok && data.current_step === 3) {
+                    window.location.href = `step3.html?id=${onboardingId}`;
+                } else {
+                    document.getElementById('error').textContent = data.message || 'Codigo invalido';
+                }
+            } catch (err) {
+                document.getElementById('error').textContent = 'Erro de conexao';
+            }
+        });
+        
+        startTimer();
+    </script>
+</body>
+</html>
