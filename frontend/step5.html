@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro Concluido</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card success-card">
+            <div class="header success">
+                <h1>Parabens!</h1>
+                <p>Seu cadastro foi realizado com sucesso</p>
+            </div>
+            
+            <div class="success-message large">
+                Todos os passos foram concluidos com sucesso!
+            </div>
+            
+            <div class="info-box">
+                <h3>Proximos Passos:</h3>
+                <ul>
+                    <li>Voce receberao um email de confirmacao</li>
+                    <li>Seus dados foram salvos com seguranca</li>
+                    <li>Pode agora acessar a rede Wi-Fi</li>
+                    <li>Use seu email como usuario na rede</li>
+                </ul>
+            </div>
+            
+            <div class="actions">
+                <button onclick="window.location.href='/'" class="btn-primary">Voltar a Pagina Inicial</button>
+                <button onclick="window.location.href='status.html'" class="btn-secondary">Ver Status do Cadastro</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const onboardingId = urlParams.get('id');
+        
+        if (onboardingId) {
+            fetch(`/api/v1/onboarding/${onboardingId}/status`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.current_step !== 5 || !data.completed_at) {
+                        window.location.href = 'step1.html';
+                    }
+                })
+                .catch(() => {
+                    window.location.href = 'step1.html';
+                });
+        }
+    </script>
+</body>
+</html>
