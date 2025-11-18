@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Conectado</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/loader.css">
+  <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta http-equiv="expires" content="0">
+</head>
+
+<body>
+  <main class="container">
+    <section class="card">
+      <h2>Conexão estabelecida</h2>
+      <p>Aplicando seu perfil e finalizando a autenticação…</p>
+    </section>
+  </main>
+  <div id="loader">
+    <img src="/frontend/imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
+    <img src="/frontend/imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
+    <img src="/frontend/imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
+  </div>
+
+  <script src="/frontend/js/loader.js">
+
+    var link_redirect = "index.html"
+    var link_status = "status.html"
+
+    (async () => {
+      try {
+        await fetch("https://api.portal.empresa.com.br/api/post-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: "$(username)",
+            session_id: "$(session-id)",
+            ip: "$(ip)",
+            mac: "$(mac)",
+            profile: "$(profile)",
+            ts_login: new Date().toISOString()
+          })
+        });
+      } catch (e) {
+        // telemetria falhou — seguir mesmo assim
+      }
+
+      // Redirecionar: prioriza URL original, senão status
+      var next = "link-redirect" || "link-status";
+      location.replace(next);
+    })();
+  </script>
+</body>
+
+</html>

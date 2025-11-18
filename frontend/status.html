@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Status da sessão</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/loader.css">
+</head>
+
+<body>
+  <main class="container">
+    <section class="card">
+      <h2>Conectado!</h2>
+      <p>Usuário: $(username)</p>
+      <p>Tempo online: $(uptime)</p>
+      <p>Tráfego: $(bytes-in-nice) ↓ / $(bytes-out-nice) ↑</p>
+      <div class="actions">
+        <a class="button" href="logout.html" style="text-decoration: none;">Sair</a>
+      </div>
+    </section>
+  </main>
+
+  <div id="loader">
+    <img src="/frontend/imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
+    <img src="/frontend/imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
+    <img src="/frontend/imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
+  </div>
+
+  <script src="js/loader.js"></script>
+</body>
+
+</html>
