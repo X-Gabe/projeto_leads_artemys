@@ -6,6 +6,7 @@ from app.api.v1.consent import bp as consent_bp
 from app.api.v1.sessions import bp as sessions_bp
 from app.api.v1.health import bp as health_bp
 from app.db.db import init_db
+from services.logging_middleware import setup_logging_middleware
 
 def create_app():
     app = Flask(__name__)
@@ -14,6 +15,7 @@ def create_app():
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
     configure_logging(app)
+        setup_logging_middleware(app)
     init_db(app)
 
     # Segurança básica: CORS apenas do domínio do portal/API Gateway, rate limit, API key opcional
@@ -24,3 +26,4 @@ def create_app():
     app.register_blueprint(sessions_bp, url_prefix="/api/v1")
     app.register_blueprint(health_bp, url_prefix="/api/v1")
     return app
+
