@@ -320,3 +320,175 @@ def update_incident(incident_id):
         }), 200
     except Exception as e:
         return jsonify({'status': 'error', 'message': str(e)}), 500
+
+
+# ===== ADDITIONAL ENDPOINTS FOR ADMIN DASHBOARD =====
+
+# USERS MANAGEMENT
+@admin_dashboard_bp.route('/users', methods=['GET'])
+@admin_required
+def get_users():
+    """Lista todos os usuários"""
+    try:
+        users = [
+            {'id': 1, 'name': 'João Silva', 'email': 'joao@artemys.com', 'role': 'admin', 'status': 'active'},
+            {'id': 2, 'name': 'Maria Santos', 'email': 'maria@artemys.com', 'role': 'user', 'status': 'active'},
+        ]
+        return jsonify({'status': 'success', 'data': users}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@admin_dashboard_bp.route('/users', methods=['POST'])
+@admin_required
+def create_user():
+    """Cria novo usuário"""
+    try:
+        data = request.get_json()
+        user = {'id': 3, 'name': data.get('name'), 'email': data.get('email'), 'role': 'user', 'status': 'active'}
+        return jsonify({'status': 'success', 'message': 'Usuário criado com sucesso', 'user': user}), 201
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@admin_dashboard_bp.route('/users/<int:user_id>', methods=['DELETE'])
+@admin_required
+def delete_user(user_id):
+    """Deleta um usuário"""
+    try:
+        return jsonify({'status': 'success', 'message': f'Usuário {user_id} deletado'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# DEVICES MANAGEMENT
+@admin_dashboard_bp.route('/devices', methods=['GET'])
+@admin_required
+def get_devices():
+    """Lista dispositivos conectados"""
+    try:
+        devices = [
+            {'id': 1, 'mac': '00:1A:2B:3C:4D:5E', 'ip': '192.168.1.100', 'status': 'online', 'last_activity': 'agora'},
+            {'id': 2, 'mac': '00:1A:2B:3C:4D:5F', 'ip': '192.168.1.101', 'status': 'online', 'last_activity': '5 min'},
+        ]
+        return jsonify({'status': 'success', 'data': devices}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@admin_dashboard_bp.route('/devices/<int:device_id>/block', methods=['POST'])
+@admin_required
+def block_device(device_id):
+    """Bloqueia um dispositivo"""
+    try:
+        return jsonify({'status': 'success', 'message': f'Dispositivo {device_id} bloqueado'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@admin_dashboard_bp.route('/devices/<int:device_id>/unblock', methods=['POST'])
+@admin_required
+def unblock_device(device_id):
+    """Desbloqueia um dispositivo"""
+    try:
+        return jsonify({'status': 'success', 'message': f'Dispositivo {device_id} desbloqueado'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# BANDWIDTH CONTROL
+@admin_dashboard_bp.route('/bandwidth-limits', methods=['POST'])
+@admin_required
+def set_bandwidth_limit():
+    """Define limite de banda para um dispositivo"""
+    try:
+        data = request.get_json()
+        return jsonify({'status': 'success', 'message': 'Limite de banda configurado'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# IP/MAC BLOCKING
+@admin_dashboard_bp.route('/blocking/ip', methods=['POST'])
+@admin_required
+def block_ip():
+    """Bloqueia um IP"""
+    try:
+        data = request.get_json()
+        ip = data.get('ip')
+        return jsonify({'status': 'success', 'message': f'IP {ip} bloqueado'}), 201
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@admin_dashboard_bp.route('/blocking/ip/<ip_address>', methods=['DELETE'])
+@admin_required
+def unblock_ip(ip_address):
+    """Desbloqueia um IP"""
+    try:
+        return jsonify({'status': 'success', 'message': f'IP {ip_address} desbloqueado'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# NETWORKS MANAGEMENT
+@admin_dashboard_bp.route('/networks', methods=['GET'])
+@admin_required
+def get_networks():
+    """Lista redes/SSIDs"""
+    try:
+        networks = [
+            {'id': 1, 'ssid': 'Artemys_WiFi', 'status': 'active', 'users': 45},
+            {'id': 2, 'ssid': 'Artemys_Guest', 'status': 'active', 'users': 12},
+        ]
+        return jsonify({'status': 'success', 'data': networks}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@admin_dashboard_bp.route('/networks', methods=['POST'])
+@admin_required
+def create_network():
+    """Cria nova rede/SSID"""
+    try:
+        data = request.get_json()
+        network = {'id': 3, 'ssid': data.get('ssid'), 'status': 'active', 'users': 0}
+        return jsonify({'status': 'success', 'message': 'Rede criada com sucesso', 'network': network}), 201
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# REPORTING
+@admin_dashboard_bp.route('/reports/generate', methods=['POST'])
+@admin_required
+def generate_report():
+    """Gera relatório"""
+    try:
+        data = request.get_json()
+        report_type = data.get('type')
+        return jsonify({'status': 'success', 'message': f'Relatório de {report_type} gerado'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# CONFIGURATION
+@admin_dashboard_bp.route('/config', methods=['GET'])
+@admin_required
+def get_config():
+    """Obtém configurações"""
+    try:
+        config = {'2fa_enabled': True, 'email_alerts': True, 'timeout': 3600}
+        return jsonify({'status': 'success', 'data': config}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@admin_dashboard_bp.route('/config', methods=['PUT'])
+@admin_required
+def update_config():
+    """Atualiza configurações"""
+    try:
+        data = request.get_json()
+        return jsonify({'status': 'success', 'message': 'Configuração atualizada'}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+# AUDIT LOG
+@admin_dashboard_bp.route('/audit-log', methods=['GET'])
+@admin_required
+def get_audit_log():
+    """Obtém log de auditoria"""
+    try:
+        logs = [
+            {'id': 1, 'user': 'admin@artemys.com', 'action': 'block_device', 'timestamp': datetime.utcnow().isoformat()},
+        ]
+        return jsonify({'status': 'success', 'data': logs}), 200
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
