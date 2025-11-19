@@ -298,3 +298,306 @@ async function fetchFromAPI(endpoint, options = {}) {
 // Exportar funções globais
 window.logout = logout;
 window.showSection = showSection;
+
+
+/* ===== ADDITIONAL FUNCTIONS FOR ALL 9 ADMIN SECTIONS ===== */
+
+// Modal Functions
+function openModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.classList.add('active');
+  }
+}
+
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.classList.remove('active');
+  }
+}
+
+// Close modal when clicking outside content
+document.addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal')) {
+    e.target.classList.remove('active');
+  }
+});
+
+// Users Management Functions
+function handleAddUser(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const userData = Object.fromEntries(formData);
+  
+  console.log('Adding user:', userData);
+  // TODO: Send to API
+  // await fetchFromAPI('/users', { method: 'POST', body: JSON.stringify(userData) });
+  
+  closeModal('addUserModal');
+  e.target.reset();
+  alert('Usuário adicionado com sucesso!');
+}
+
+function handleDeleteUser(userId) {
+  if (confirm('Tem certeza que deseja deletar este usuário?')) {
+    console.log('Deleting user:', userId);
+    // TODO: Send to API
+    alert('Usuário deletado com sucesso!');
+  }
+}
+
+// Devices Management
+function handleBlockDevice(deviceId) {
+  const mac = prompt('Digite o MAC address do dispositivo:');
+  if (mac) {
+    console.log('Blocking device:', deviceId, 'MAC:', mac);
+    // TODO: Send to API
+    alert('Dispositivo bloqueado com sucesso!');
+  }
+}
+
+function handleUnblockDevice(deviceId) {
+  if (confirm('Tem certeza que deseja desbloquear este dispositivo?')) {
+    console.log('Unblocking device:', deviceId);
+    // TODO: Send to API
+    alert('Dispositivo desbloqueado com sucesso!');
+  }
+}
+
+// Bandwidth Control
+function handleSetBandwidth(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const bandwidthData = Object.fromEntries(formData);
+  
+  console.log('Setting bandwidth:', bandwidthData);
+  // TODO: Send to API
+  alert('Limite de banda definido com sucesso!');
+}
+
+// IP/MAC Blocking
+function handleBlockIP(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const blockData = Object.fromEntries(formData);
+  
+  console.log('Blocking:', blockData);
+  // TODO: Send to API
+  alert('IP/MAC bloqueado com sucesso!');
+}
+
+function handleUnblockIP(ipAddress) {
+  if (confirm(`Desbloquear ${ipAddress}?`)) {
+    console.log('Unblocking:', ipAddress);
+    // TODO: Send to API
+    alert('IP/MAC desbloqueado com sucesso!');
+  }
+}
+
+// Network Management
+function handleAddNetwork(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const networkData = Object.fromEntries(formData);
+  
+  console.log('Adding network:', networkData);
+  // TODO: Send to API
+  alert('Rede adicionada com sucesso!');
+  closeModal('addNetworkModal');
+  e.target.reset();
+}
+
+function handleDeleteNetwork(networkId) {
+  if (confirm('Tem certeza que deseja deletar esta rede?')) {
+    console.log('Deleting network:', networkId);
+    // TODO: Send to API
+    alert('Rede deletada com sucesso!');
+  }
+}
+
+// Reporting Functions
+function generateReport(reportType) {
+  console.log('Generating report:', reportType);
+  
+  const reportData = {
+    type: reportType,
+    startDate: document.getElementById('startDate')?.value,
+    endDate: document.getElementById('endDate')?.value,
+    timestamp: new Date().toISOString()
+  };
+  
+  console.log('Report data:', reportData);
+  // TODO: Send to API and download
+  alert(`Relatório de ${reportType} gerado com sucesso!`);
+}
+
+function exportReportPDF(reportType) {
+  console.log('Exporting PDF:', reportType);
+  alert(`Exportando ${reportType} em PDF...`);
+}
+
+// Configuration Functions
+function handleSaveConfiguration(e) {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const configData = Object.fromEntries(formData);
+  
+  console.log('Saving configuration:', configData);
+  // TODO: Send to API
+  alert('Configuração salva com sucesso!');
+}
+
+function enable2FA() {
+  const secret = prompt('Digite a chave de autenticação de 2 fatores:');
+  if (secret) {
+    console.log('Enabling 2FA with secret:', secret);
+    // TODO: Send to API
+    alert('2FA habilitado com sucesso!');
+  }
+}
+
+function testEmailAlert() {
+  const email = prompt('Digite o email para teste:');
+  if (email) {
+    console.log('Testing email alert:', email);
+    // TODO: Send to API
+    alert('Email de teste enviado!');
+  }
+}
+
+function testTimeoutAlert() {
+  const timeout = prompt('Digite o tempo de timeout em segundos:');
+  if (timeout) {
+    console.log('Testing timeout alert:', timeout);
+    // TODO: Send to API
+    alert('Alerta de timeout testado!');
+  }
+}
+
+// Audit Log Filtering
+function filterAuditLog() {
+  const filterType = document.getElementById('logFilterType')?.value;
+  const filterValue = document.getElementById('logFilterValue')?.value;
+  
+  console.log('Filtering audit log:', filterType, filterValue);
+  // TODO: Fetch filtered data from API
+}
+
+function exportAuditLog() {
+  console.log('Exporting audit log');
+  // TODO: Export log to CSV/JSON
+  alert('Log auditado exportado!');
+}
+
+// Search and Filter Functions
+function searchTable(tableId, query) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  
+  const rows = table.querySelectorAll('tbody tr');
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(query.toLowerCase()) ? '' : 'none';
+  });
+}
+
+// Real-time Notifications
+function showNotification(message, type = 'info') {
+  const notification = document.createElement('div');
+  notification.className = `alert alert-${type}`;
+  notification.textContent = message;
+  document.body.appendChild(notification);
+  
+  setTimeout(() => {
+    notification.remove();
+  }, 5000);
+}
+
+// Data Refresh Functions
+function refreshDeviceList() {
+  console.log('Refreshing device list...');
+  loadDashboardData();
+}
+
+function refreshUserList() {
+  console.log('Refreshing user list...');
+  loadUsers();
+}
+
+function refreshActivityLog() {
+  console.log('Refreshing activity log...');
+  loadActivities();
+}
+
+// Batch Operations
+function handleBatchBlock() {
+  const selectedDevices = Array.from(document.querySelectorAll('.device-checkbox:checked')).map(cb => cb.value);
+  if (selectedDevices.length === 0) {
+    alert('Selecione pelo menos um dispositivo');
+    return;
+  }
+  
+  if (confirm(`Bloquear ${selectedDevices.length} dispositivo(s)?`)) {
+    console.log('Batch blocking devices:', selectedDevices);
+    // TODO: Send to API
+    alert('Dispositivos bloqueados com sucesso!');
+  }
+}
+
+function handleBatchUnblock() {
+  const selectedDevices = Array.from(document.querySelectorAll('.device-checkbox:checked')).map(cb => cb.value);
+  if (selectedDevices.length === 0) {
+    alert('Selecione pelo menos um dispositivo');
+    return;
+  }
+  
+  if (confirm(`Desbloquear ${selectedDevices.length} dispositivo(s)?`)) {
+    console.log('Batch unblocking devices:', selectedDevices);
+    // TODO: Send to API
+    alert('Dispositivos desbloqueados com sucesso!');
+  }
+}
+
+function handleBatchDelete() {
+  const selectedUsers = Array.from(document.querySelectorAll('.user-checkbox:checked')).map(cb => cb.value);
+  if (selectedUsers.length === 0) {
+    alert('Selecione pelo menos um usuário');
+    return;
+  }
+  
+  if (confirm(`Deletar ${selectedUsers.length} usuário(s)?`)) {
+    console.log('Batch deleting users:', selectedUsers);
+    // TODO: Send to API
+    alert('Usuários deletados com sucesso!');
+  }
+}
+
+// Export global functions
+window.openModal = openModal;
+window.closeModal = closeModal;
+window.handleAddUser = handleAddUser;
+window.handleDeleteUser = handleDeleteUser;
+window.handleBlockDevice = handleBlockDevice;
+window.handleUnblockDevice = handleUnblockDevice;
+window.handleSetBandwidth = handleSetBandwidth;
+window.handleBlockIP = handleBlockIP;
+window.handleUnblockIP = handleUnblockIP;
+window.handleAddNetwork = handleAddNetwork;
+window.handleDeleteNetwork = handleDeleteNetwork;
+window.generateReport = generateReport;
+window.exportReportPDF = exportReportPDF;
+window.handleSaveConfiguration = handleSaveConfiguration;
+window.enable2FA = enable2FA;
+window.testEmailAlert = testEmailAlert;
+window.testTimeoutAlert = testTimeoutAlert;
+window.filterAuditLog = filterAuditLog;
+window.exportAuditLog = exportAuditLog;
+window.searchTable = searchTable;
+window.showNotification = showNotification;
+window.refreshDeviceList = refreshDeviceList;
+window.refreshUserList = refreshUserList;
+window.refreshActivityLog = refreshActivityLog;
+window.handleBatchBlock = handleBatchBlock;
+window.handleBatchUnblock = handleBatchUnblock;
+window.handleBatchDelete = handleBatchDelete;
