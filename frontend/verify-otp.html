@@ -1,18 +1,14 @@
 <!DOCTYPE html>
-	<div id="loader">
-		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
-		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
-		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
-	</div>
-	<link rel="stylesheet" href="/projeto_leads_artemys/frontend/css/loader.css">
+
 <html lang="pt-BR">
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verificação OTP - Leads Artemys</title>
+    <link rel="stylesheet" href="./css/loader.css">
     <link rel="stylesheet" href="./css/style.css">
-    <script src="./js/utils.js"></script>
-    <script src="./js/verify-otp.js"></script>
+
     <style>
         body {
             margin: 0;
@@ -180,8 +176,16 @@
             text-decoration: underline;
         }
     </style>
+
 </head>
 <body>
+    
+	<div id="loader">
+		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
+		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
+		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
+	</div>
+
     <div class="container">
         <div class="header">
             <h1>Verificação de Identidade</h1>
@@ -211,6 +215,9 @@
         </div>
     </div>
 
+    <script src="./js/utils.js"></script>
+    <script src="./js/verify-otp.js"></script>
+    <script src="./js/loader.js"></script>
     <script>
         // Initialize OTP verifier when page loads
         document.addEventListener('DOMContentLoaded', function() {
@@ -246,7 +253,7 @@
             window.otpVerifier = new OTPVerifier(type, config);
         });
     </script>
+
 </body>
 </html>
 
-            	<script src="/projeto_leads_artemys/frontend/js/loader.js"></script>
