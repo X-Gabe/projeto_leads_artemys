@@ -5,6 +5,8 @@ from app.core.logging import configure_logging
 from app.api.v1.consent import bp as consent_bp
 from app.api.v1.sessions import bp as sessions_bp
 from app.api.v1.health import bp as health_bp
+from app.api.v1.hotspot import bp as hotspot_bp
+from app.api.v1.access import bp as access_bp
 from app.db.db import init_db
 from services.logging_middleware import setup_logging_middleware
 from app.db.security_manager import SecurityManager
@@ -26,6 +28,9 @@ def create_app():
     app.register_blueprint(consent_bp, url_prefix="/api/v1")
     app.register_blueprint(sessions_bp, url_prefix="/api/v1")
     app.register_blueprint(health_bp, url_prefix="/api/v1")
+app.register_blueprint(access_bp, url_prefix="/api/v1")
+app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
     return app
+
 
 
