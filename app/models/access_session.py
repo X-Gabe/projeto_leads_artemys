@@ -35,12 +35,19 @@ class AccessSession(db.Model):
     internet_active = db.Column(db.Boolean, default=False)
     internet_expires_at = db.Column(db.DateTime)
     access_granted_at = db.Column(db.DateTime)
+        mac_address = db.Column(db.String(17), nullable=True)
+    access_token = db.Column(db.String(255), nullable=True)
+    internet_access_granted_at = db.Column(db.DateTime, nullable=True)
     
     # OTP Management
     phone_otp_attempts = db.Column(db.Integer, default=0)
     email_otp_attempts = db.Column(db.Integer, default=0)
     phone_otp_locked_until = db.Column(db.DateTime)
     email_otp_locked_until = db.Column(db.DateTime)
+        otp_code_hash = db.Column(db.String(255), nullable=True)
+    otp_expires_at = db.Column(db.DateTime, nullable=True)
+    otp_attempts = db.Column(db.Integer, default=0)
+    otp_locked_until = db.Column(db.DateTime, nullable=True)
     
     # Renewal Tracking
     renewal_count = db.Column(db.Integer, default=0)
