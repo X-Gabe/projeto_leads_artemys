@@ -209,6 +209,8 @@ curl http://localhost:5000/api/v1/access/{access_id}/status
 
 ## Documentação Adicional
 
+- [DEPLOYMENT.md](DEPLOYMENT.md) - Documentação consolidada de deployment (AWS, checklist, ready)
+
 - [ONBOARDING_FLOW.md](./ONBOARDING_FLOW.md) - Fluxo completo de 2 fases
 - [PHASE_4_COMPLETION.md](./PHASE_4_COMPLETION.md) - Relatório de conclusão
 - [BACKEND_CONSOLIDATION_ANALYSIS.md](./BACKEND_CONSOLIDATION_ANALYSIS.md) - Análise backend
