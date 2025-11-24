@@ -4,6 +4,7 @@ import secrets
 import hashlib
 from datetime import datetime, timedelta
 import logging
+from app.services.whatsapp_service import WhatsAppService
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,7 @@ class OTPService:
         success = False
         
         if channel == 'sms' and phone:
-            success = OTPService.send_otp_sms(phone, otp)
+            success = WhatsAppService.send_otp_message(phone, otp)
         elif channel == 'email' and email:
             success = OTPService.send_otp_email(email, otp)
         else:
