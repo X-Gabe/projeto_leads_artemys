@@ -2,8 +2,6 @@
 
 > LEA PRIMEIRO: **DEPLOY_FINAL_CHECKLIST.md** para guia completo!
 
-Este arquivo e um TL;DR (muito resumido) para nao espertos.
-
 ## O QUE VOCE PRECISA FAZER AGORA
 
 ### PASSO 1: UNBLOCK THE IAM ROLE (5 min) - CRITICO!
