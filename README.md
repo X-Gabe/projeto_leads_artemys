@@ -209,7 +209,8 @@ curl http://localhost:5000/api/v1/access/{access_id}/status
 
 ## Documentação Adicional
 
-- [DEPLOYMENT.md](DEPLOYMENT.md) - Documentação consolidada de deployment (AWS, checklist, ready)
+- [DEPLOY_FINAL_CHECKLIST.md](./DEPLOY_FINAL_CHECKLIST.md) - Guia completo de deploy com checklist passo-a-passo
+- [QUICK_START.md](./QUICK_START.md) - Guia TL;DR para deploy rápido em AWS
 
 - [ONBOARDING_FLOW.md](./ONBOARDING_FLOW.md) - Fluxo completo de 2 fases
 - [PHASE_4_COMPLETION.md](./PHASE_4_COMPLETION.md) - Relatório de conclusão
