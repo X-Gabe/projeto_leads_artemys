@@ -54,7 +54,7 @@ async function handleRegister(e) {
     // Save session and redirect to phone verification
     saveSession(result);
     showSuccess('Registrado com sucesso! Redirecionando...');
-    setTimeout(() => window.location.href = '/verify-otp.html?type=email', 1500);
+    setTimeout(() => window.location.href = '/verify-otp.html?type=/verify-phone.html?type=phone
   } catch (error) {
     showError(error.message);
   } finally {
