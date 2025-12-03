@@ -28,9 +28,11 @@ def create_app():
     app.register_blueprint(consent_bp, url_prefix="/api/v1")
     app.register_blueprint(sessions_bp, url_prefix="/api/v1")
     app.register_blueprint(health_bp, url_prefix="/api/v1")
-app.register_blueprint(access_bp, url_prefix="/api/v1")
-app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
+ app.register_blueprint(access_bp, url_prefix="/api/v1")app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
+ app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
+ return app
     return app
+
 
 
 
