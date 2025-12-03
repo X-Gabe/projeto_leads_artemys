@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wi‑Fi Visitantes — Login</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/loader.css">
+</head>
+
+<body>
+
+  <!-- Variáveis RouterOS HotSpot podem ser inseridas com $(var) -->
+  <!-- Ex.: $(link-login), $(link-login-only), $(link-redirect), $(chap-id), $(chap-challenge), $(error) -->
+   
+  <main class="container">
+    <section class="card">
+      <header class="brand">
+        <img src="imagem/ChatGPT Image 16 de nov. de 2025, 09_59_43.png" alt="Empresa" width="30px">
+        <h1>Iaxei Wi-fi</h1>
+      </header>
+
+      
+      <form id="loginForm" method="post" action="status.html">
+        <input type="hidden" name="dst" value="$(link-redirect)">
+        <input type="hidden" name="popup" value="true">
+
+        <div class="field">
+          <label for="username">Usuário ou Voucher</label>
+          <input id="username" name="username" type="text" autocomplete="username" required>
+        </div>
+
+        <div class="field">
+          <label for="password">Senha</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+
+        <div class="field">
+          <label for="email">E‑mail (opcional)</label>
+          <input id="email" name="email" type="email" inputmode="email" placeholder="voce@exemplo.com">
+        </div>
+
+        <div class="consent">
+
+          <div class="links">
+            <a href="$(link-redirect)" onclick="return App.openPolicy(event)">Política de Privacidade</a>
+            <a href="$(link-redirect)" onclick="return App.openTerms(event)">Termos de Uso</a>
+          </div>
+          <br>
+          <input id="consentMarketing" type="checkbox" name="consent_marketing" value="yes">
+          <label for="consentMarketing">Concordo em receber comunicações conforme a Política de Privacidade</label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="btnLogin">Entrar</button>
+        </div>
+
+        <br>
+      </form>
+      
+      <footer class="foot">
+        <small>Ao continuar, você aceita os Termos. <br> O uso pode ser registrado para segurança.</small>
+      </footer>
+    </section>
+  </main>
+  
+  <div id="loader">
+    <img src="imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
+    <img src="imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
+    <img src="imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
+  </div>
+
+  <script src="js/loader.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    App.init({
+      backBaseUrl: "https://api.portal.empresa.com.br",
+      endpoints: {
+        consent: "/api/consent",
+        postLogin: "/api/post-login"
+      },
+      hotspot: {
+        linkLoginOnly: "$(link-login-only)",
+        linkRedirect: "$(link-redirect)",
+        chapId: "$(chap-id)",
+        chapChallenge: "$(chap-challenge)"
+      }
+    });
+  </script>
+</body>
+</html>
