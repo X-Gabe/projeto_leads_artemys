@@ -1,191 +1,108 @@
 <!DOCTYPE html>
-
 <html lang="pt-BR">
-<head>
 
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verificação OTP - Leads Artemys</title>
-    <link rel="stylesheet" href="./css/loader.css">
     <link rel="stylesheet" href="./css/style.css">
-
+    <link rel="stylesheet" href="./css/loader.css">
     <style>
+
         body {
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
+            height: 100vh;
             display: flex;
-            justify-content: center;
-            align-items: center;
+            align-items: center;      /* centraliza vertical */
+            justify-content: center;  /* centraliza horizontal */
+            background: #0e1116;      /* sua cor de fundo (pode trocar) */
+            font-family: sans-serif;
         }
 
+        /* --- CARD COMPACTO --- */
         .container {
-            background: white;
-            padding: 40px;
-            border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-            width: 100%;
-            max-width: 400px;
+            width: 340px;             /* menor! antes era ~400 */
+            background: #15191f;      /* fundo do card */
+            padding: 18px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.35);
         }
 
+
+        /* --- HEADER --- */
         .header {
-            text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 12px;
         }
 
         .header h1 {
-            font-size: 24px;
-            color: #333;
-            margin: 0 0 10px 0;
+            font-size: 18px;
+            margin-bottom: 4px;
         }
 
         .header p {
-            color: #666;
-            font-size: 14px;
+            font-size: 13px;
             margin: 0;
         }
 
+
+        /* --- FORM --- */
         .form-group {
-            margin-bottom: 20px;
+            margin: 8px 0 12px 0;
         }
 
         label {
-            display: block;
-            font-size: 14px;
-            color: #333;
-            margin-bottom: 8px;
-            font-weight: 500;
+            font-size: 13px;
         }
 
-        input[type="text"],
-        input[type="email"] {
+        input[type="text"], input[type="email"], input[type="password"] {
             width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 16px;
-            box-sizing: border-box;
-            transition: border-color 0.3s;
+            padding: 10px 12px;
+            font-size: 15px;
+            border-radius: 8px;
+            border: 1px solid #2a2f36;
+            background: #0e1116;
+            color: #fff;
         }
 
-        input[type="text"]:focus,
-        input[type="email"]:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
-        }
 
-        .otp-input {
-            text-align: center;
-            font-size: 20px;
-            letter-spacing: 10px;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-
-        .timer {
-            text-align: center;
-            font-size: 14px;
-            color: #666;
-            margin-top: 10px;
-        }
-
-        .timer.expired {
-            color: #e74c3c;
-        }
-
-        .timer.warning {
-            color: #f39c12;
-        }
-
+        /* --- BOTÃO --- */
         button {
             width: 100%;
-            padding: 12px;
-            background-color: #667eea;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.3s;
+            padding: 10px;
             margin-top: 10px;
+            font-size: 15px;
+            border: none;
+            border-radius: 8px;
+            background: #0ea5e9;
+            color: #000000;
+            cursor: pointer;
+            transition: 0.2s;
         }
 
-        button:hover:not(:disabled) {
-            background-color: #5568d3;
+        button:hover {
+            filter: brightness(1.1);
         }
 
-        button:disabled {
-            background-color: #bdc3c7;
-            cursor: not-allowed;
-        }
 
-        .resend-btn {
-            background-color: transparent;
-            color: #667eea;
-            border: 1px solid #667eea;
-        }
-
-        .resend-btn:hover:not(:disabled) {
-            background-color: #f0f0f0;
-        }
-
-        .error-message {
-            color: #e74c3c;
-            font-size: 13px;
-            margin-top: 5px;
-            display: none;
-        }
-
-        .error-message.show {
-            display: block;
-        }
-
-        .success-message {
-            color: #27ae60;
-            font-size: 13px;
-            margin-top: 5px;
-            display: none;
-        }
-
-        .success-message.show {
-            display: block;
-        }
-
-        .divider {
-            text-align: center;
-            margin: 20px 0;
-            color: #999;
-        }
-
+        /* --- VOLTAR --- */
         .back-link {
+            margin-top: 14px;
             text-align: center;
-            margin-top: 20px;
         }
 
         .back-link a {
-            color: #667eea;
+            font-size: 13px;
+            color: #0ea5e9;
             text-decoration: none;
-            font-size: 14px;
         }
 
-        .back-link a:hover {
-            text-decoration: underline;
-        }
+
+                
     </style>
-
 </head>
-<body>
-    
-	<div id="loader">
-		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
-		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
-		<img src="/projeto_leads_artemys/frontend/imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
-	</div>
 
+<body>
     <div class="container">
         <div class="header">
             <h1>Verificação de Identidade</h1>
@@ -215,9 +132,15 @@
         </div>
     </div>
 
+    <div id="loader">
+        <img src="imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
+        <img src="imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
+        <img src="imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
+    </div>
+
+    <script src="./js/loader.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/verify-otp.js"></script>
-    <script src="./js/loader.js"></script>
     <script>
         // Initialize OTP verifier when page loads
         document.addEventListener('DOMContentLoaded', function() {
@@ -253,7 +176,5 @@
             window.otpVerifier = new OTPVerifier(type, config);
         });
     </script>
-
 </body>
 </html>
-
