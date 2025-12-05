@@ -5,48 +5,42 @@
   <meta charset="utf-8">
   <meta http-equiv="x-ua-compatible" content="ie=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wi‑Fi Visitantes — Login</title>
+  <title>Wi-Fi Visitantes — Login</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/loader.css">
 </head>
 
 <body>
-
-  <!-- Variáveis RouterOS HotSpot podem ser inseridas com $(var) -->
-  <!-- Ex.: $(link-login), $(link-login-only), $(link-redirect), $(chap-id), $(chap-challenge), $(error) -->
-   
   <main class="container">
     <section class="card">
       <header class="brand">
-        <img src="imagem/ChatGPT Image 16 de nov. de 2025, 09_59_43.png" alt="Empresa" width="30px">
-        <h1>Iaxei Wi-fi</h1>
+        <img src="imagem/ChatGPT Image 16 de nov. de 2025, 09_59_43.png" alt="Empresa">
+        <h1>Wi-Fi Visitantes!</h1>
       </header>
 
-      
-      <form id="loginForm" method="post" action="status.html">
+      <form id="loginForm" method="post" action="sucess.html">
         <input type="hidden" name="dst" value="$(link-redirect)">
         <input type="hidden" name="popup" value="true">
 
+        <!-- TELEFONE -->
         <div class="field">
-          <label for="username">Usuário ou Voucher</label>
-          <input id="username" name="username" type="text" autocomplete="username" required>
+          <label for="phone">Telefone</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" placeholder="+55 11 99999-9999" required>
         </div>
 
-        <div class="field">
-          <label for="password">Senha</label>
-          <input id="password" name="password" type="password" autocomplete="current-password" required>
-        </div>
-
-        <div class="field">
-          <label for="email">E‑mail (opcional)</label>
-          <input id="email" name="email" type="email" inputmode="email" placeholder="voce@exemplo.com">
+        <!-- OTP SEMPRE VISÍVEL -->
+        <div class="otp" id="otpBox">
+          <div class="field">
+            <label for="otp">Código recebido por WhatsApp</label>
+            <input id="otp" name="otp" type="text" inputmode="numeric" placeholder="6 dígitos">
+          </div>
         </div>
 
         <div class="consent">
-
           <div class="links">
-            <a href="$(link-redirect)" onclick="return App.openPolicy(event)">Política de Privacidade</a>
-            <a href="$(link-redirect)" onclick="return App.openTerms(event)">Termos de Uso</a>
+            <a href="#" onclick="return App.openDoc('privacy')">Política de Privacidade</a>
+            <a href="#" onclick="return App.openDoc('terms')">Termos de Uso</a>
+            <a href="register.html">Criar conta</a>
           </div>
           <br>
           <input id="consentMarketing" type="checkbox" name="consent_marketing" value="yes">
@@ -54,18 +48,19 @@
         </div>
 
         <div class="actions">
+          <button type="button" id="btnStart">Enviar código</button>
           <button type="submit" id="btnLogin">Entrar</button>
         </div>
 
-        <br>
+        <div id="error" class="error"></div>
+
+        <footer class="foot">
+          <small>O acesso não depende de aceitar marketing; registros técnicos podem ser coletados para segurança.</small>
+        </footer>
       </form>
-      
-      <footer class="foot">
-        <small>Ao continuar, você aceita os Termos. <br> O uso pode ser registrado para segurança.</small>
-      </footer>
     </section>
   </main>
-  
+
   <div id="loader">
     <img src="imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
     <img src="imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
@@ -78,16 +73,16 @@
     App.init({
       backBaseUrl: "https://api.portal.empresa.com.br",
       endpoints: {
-        consent: "/api/consent",
-        postLogin: "/api/post-login"
+        start: "/api/v1/identity/start",
+        verify: "/api/v1/identity/verify",
+        consent: "/api/v1/consent"
       },
       hotspot: {
         linkLoginOnly: "$(link-login-only)",
-        linkRedirect: "$(link-redirect)",
-        chapId: "$(chap-id)",
-        chapChallenge: "$(chap-challenge)"
+        linkRedirect: "$(link-redirect)"
       }
     });
   </script>
 </body>
+
 </html>
