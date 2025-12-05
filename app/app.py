@@ -18,7 +18,7 @@ def create_app():
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
     configure_logging(app)
-        security_manager = SecurityManager()
+    security_manager = SecurityManager()
     setup_logging_middleware(app, security_manager)
     init_db(app)
     # Segurança básica: CORS apenas do domínio do portal/API Gateway, rate limit, API key opcional
@@ -28,7 +28,8 @@ def create_app():
     app.register_blueprint(consent_bp, url_prefix="/api/v1")
     app.register_blueprint(sessions_bp, url_prefix="/api/v1")
     app.register_blueprint(health_bp, url_prefix="/api/v1")
-    app.register_blueprint(access_bp, url_prefix="/api/v1")app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
+    app.register_blueprint(access_bp, url_prefix="/api/v1")
+    app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
     app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
     return app
 
