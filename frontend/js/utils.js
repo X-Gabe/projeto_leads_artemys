@@ -10,11 +10,10 @@ async function apiCall(endpoint, method = 'POST', data = null) {
         if (data) options.body = JSON.stringify(data);
 
         const response = await fetch(`${API_BASE}${endpoint}`, options);
-
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(result.error || 'API error');
+            throw new Error(result.error || 'Erro na API');
         }
 
         return result;
@@ -39,29 +38,50 @@ function clearSession() {
 }
 
 function validatePhone(phone) {
+    // Aceita apenas números, mínimo 10 dígitos
     const cleaned = phone.replace(/\D/g, '');
     return cleaned.length >= 10;
 }
 
+// --- ESTA FUNÇÃO ESTAVA FALTANDO ---
+function validateEmail(email) {
+    const re = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    return re.test(String(email).toLowerCase());
+}
+// -----------------------------------
+
 function formatPhone(phone) {
     const cleaned = phone.replace(/\D/g, '');
-    return '+55' + cleaned;
+    return cleaned.startsWith('55') ? `+${cleaned}` : `+55${cleaned}`;
 }
 
 function showError(message) {
+    const existing = document.querySelector('.alert-danger');
+    if (existing) existing.remove();
+
     const alert = document.createElement('div');
     alert.className = 'alert alert-danger';
     alert.textContent = message;
-    document.body.insertBefore(alert, document.body.firstChild);
+    
+    // Insere no topo
+    const container = document.querySelector('.card') || document.body;
+    container.insertBefore(alert, container.firstChild);
+    
     setTimeout(() => alert.remove(), 4000);
 }
 
 function showSuccess(message) {
+    const existing = document.querySelector('.alert-success');
+    if (existing) existing.remove();
+
     const alert = document.createElement('div');
     alert.className = 'alert alert-success';
     alert.textContent = message;
-    document.body.insertBefore(alert, document.body.firstChild);
-    setTimeout(() => alert.remove(), 2500);
+    
+    const container = document.querySelector('.card') || document.body;
+    container.insertBefore(alert, container.firstChild);
+    
+    setTimeout(() => alert.remove(), 3000);
 }
 
 function setLoading(button, loading = true) {
@@ -79,6 +99,7 @@ function setLoading(button, loading = true) {
 
 function startOTPTimer(duration, callback) {
     let remaining = duration;
+    callback(remaining); // Chama imediatamente
 
     const timer = setInterval(() => {
         remaining--;
@@ -96,6 +117,7 @@ export {
     getSession,
     clearSession,
     validatePhone,
+    validateEmail, // Exportando a função adicionada
     formatPhone,
     showError,
     showSuccess,

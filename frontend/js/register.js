@@ -1,4 +1,4 @@
-// Phase 1: User Registration
+// frontend/js/register.js
 import { apiCall, validateEmail, validatePhone, formatPhone, showError, showSuccess, saveSession, setLoading } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -20,9 +20,8 @@ async function handleRegister(e) {
   const lgpdConsent = document.getElementById('lgpdConsent').checked;
   const submitBtn = document.getElementById('submitBtn');
   
-  // Validation
   if (!fullName || fullName.length < 3) {
-    showError('Nome completo é obrigatório (mínimo 3 caracteres)');
+    showError('Nome completo é obrigatório');
     return;
   }
   
@@ -32,7 +31,7 @@ async function handleRegister(e) {
   }
   
   if (!validatePhone(phone)) {
-    showError('Telefone inválido (mínimo 10 dígitos)');
+    showError('Telefone inválido');
     return;
   }
   
@@ -44,19 +43,24 @@ async function handleRegister(e) {
   try {
     setLoading(submitBtn, true);
     
-    const result = await apiCall('/register', 'POST', {
+    // Chama API de registro
+    const result = await apiCall('/access/register', 'POST', {
       full_name: fullName,
       email,
       phone: formatPhone(phone),
       lgpd_consent: true
     });
     
-    // Save session and redirect to phone verification
+    // Salva sessão no navegador
     saveSession(result);
-    showSuccess('Registrado com sucesso! Redirecionando...');
-    setTimeout(() => window.location.href = '/verify-otp.html?type=email', 1500);
+    
+    showSuccess('Registrado! Enviando WhatsApp...');
+    
+    // Redireciona para validação de TELEFONE (Fase 1)
+    setTimeout(() => window.location.href = '/verify-otp.html?type=phone', 1500);
+    
   } catch (error) {
-    showError(error.message);
+    showError(error.message || 'Erro no registro');
   } finally {
     setLoading(submitBtn, false);
   }

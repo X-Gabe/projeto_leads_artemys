@@ -21,19 +21,16 @@ def create_app():
     security_manager = SecurityManager()
     setup_logging_middleware(app, security_manager)
     init_db(app)
-    # Segurança básica: CORS apenas do domínio do portal/API Gateway, rate limit, API key opcional
+    
+    # Segurança básica
     from app.core.security import setup_security
     setup_security(app, settings)
 
+    # Registro de Blueprints (Corrigido: sem duplicatas)
     app.register_blueprint(consent_bp, url_prefix="/api/v1")
     app.register_blueprint(sessions_bp, url_prefix="/api/v1")
     app.register_blueprint(health_bp, url_prefix="/api/v1")
     app.register_blueprint(access_bp, url_prefix="/api/v1")
     app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
-    app.register_blueprint(hotspot_bp, url_prefix="/api/v1")
+    
     return app
-
-
-
-
-

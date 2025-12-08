@@ -1,99 +1,88 @@
-# app/services/otp_service.py
 import os
 import secrets
 import hashlib
-from datetime import datetime, timedelta
+import smtplib
 import logging
+from email.message import EmailMessage
 from app.services.whatsapp_service import WhatsAppService
 
 logger = logging.getLogger(__name__)
 
 class OTPService:
-    """Serviço para gerar, enviar e validar OTP."""
+    """
+    Serviço robusto para gestão de OTPs (Email SMTP e WhatsApp).
+    """
     
     OTP_LENGTH = 6
-    OTP_EXPIRY_MINUTES = 5
-    MAX_ATTEMPTS = 5
+    OTP_EXPIRY_MINUTES = 30
     
-    @staticmethod
-    def generate_otp():
-        """Gera um código OTP de 6 dígitos."""
-        return ''.join([str(secrets.randbelow(10)) for _ in range(OTPService.OTP_LENGTH)])
+    # Configurações SMTP (Gmail)
+    SMTP_SERVER = 'smtp.gmail.com'
+    SMTP_PORT = 587
     
-    @staticmethod
-    def generate_transaction_id():
-        """Gera um ID de transação único."""
-        return secrets.token_hex(16)
+    def __init__(self):
+        self.smtp_email = os.getenv('SMTP_EMAIL')
+        self.smtp_password = os.getenv('SMTP_PASSWORD')
+        self.whatsapp_service = WhatsAppService()
+
+    def generate_otp(self):
+        """Gera código numérico seguro de 6 dígitos."""
+        return ''.join([str(secrets.randbelow(10)) for _ in range(self.OTP_LENGTH)])
     
-    @staticmethod
-    def hash_otp(otp):
-        """Faz hash do OTP para armazenamento seguro."""
+    def hash_otp(self, otp):
+        """Gera hash SHA256 do OTP para armazenamento seguro."""
         return hashlib.sha256(otp.encode()).hexdigest()
     
-    @staticmethod
-    def send_otp_sms(phone, otp):
-        """Envia OTP via SMS.
-        Implementação básica: usa console para testes.
-        Em produção, usar Twilio, AWS SNS, etc.
-        """
-        logger.info(f"[OTP-SMS] Enviando para {phone}: {otp}")
-        print(f"\n[TEST] SMS OTP para {phone}: {otp}")
+    def verify_otp_hash(self, provided_otp, stored_hash):
+        """Verifica hash de forma segura."""
+        if not provided_otp or not stored_hash:
+            return False
+        return self.hash_otp(provided_otp) == stored_hash
+
+    def send_phone_otp(self, phone, otp):
+        """Envia OTP via WhatsApp (iAxei)."""
+        logger.info(f"Iniciando envio de OTP WhatsApp para {phone}")
+        success, error, _ = self.whatsapp_service.send_otp_whatsapp(phone, otp)
+        
+        if not success:
+            logger.error(f"Falha crítica no envio WhatsApp: {error}")
+            return False
         return True
-    
-    @staticmethod
-    def send_otp_email(email, otp):
-        """Envia OTP via e-mail.
-        Implementação básica: usa console para testes.
-        Em produção, usar SendGrid, AWS SES, etc.
-        """
-        logger.info(f"[OTP-EMAIL] Enviando para {email}: {otp}")
-        print(f"\n[TEST] Email OTP para {email}: {otp}")
-        return True
-    
-    @staticmethod
-    def send_otp(channel, phone=None, email=None):
-        """Dispara OTP por canal especificado.
-        
-        Args:
-            channel: 'sms' ou 'email'
-            phone: número de telefone (se channel='sms')
-            email: endereço de e-mail (se channel='email')
-        
-        Returns:
-            tuple: (otp, otp_hash, success)
-        """
-        otp = OTPService.generate_otp()
-        otp_hash = OTPService.hash_otp(otp)
-        success = False
-        
-        if channel == 'sms' and phone:
-            success = WhatsAppService.send_otp_message(phone, otp)
-        elif channel == 'email' and email:
-            success = OTPService.send_otp_email(email, otp)
-        else:
-            logger.warning(f"Canal OTP inválido: {channel}")
-        
-        return (otp, otp_hash, success)
-    
-    @staticmethod
-    def verify_otp(provided_otp, stored_hash, otp_expiry_datetime):
-        """Valida o OTP fornecido.
-        
-        Args:
-            provided_otp: código OTP do usuário
-            stored_hash: hash do OTP correto (armazenado no BD)
-            otp_expiry_datetime: datetime de expiração do OTP
-        
-        Returns:
-            tuple: (is_valid, error_message)
-        """
-        # Verifica se expirou
-        if datetime.utcnow() > otp_expiry_datetime:
-            return (False, "OTP expirado")
-        
-        # Verifica se o OTP fornecido está correto
-        provided_hash = OTPService.hash_otp(provided_otp)
-        if provided_hash != stored_hash:
-            return (False, "OTP inválido")
-        
-        return (True, None)
+
+    def send_email_otp(self, target_email, otp):
+        """Envia OTP via Email (SMTP)."""
+        if not self.smtp_email or not self.smtp_password:
+            logger.critical("Credenciais SMTP não configuradas! O envio de e-mail falhará.")
+            return False
+
+        msg = EmailMessage()
+        msg.set_content(f"""
+Olá,
+
+Seu código de verificação para acesso ao Wi-Fi é:
+
+{otp}
+
+Este código é válido por {self.OTP_EXPIRY_MINUTES} minutos.
+Se você não solicitou este código, ignore este e-mail.
+        """)
+
+        msg['Subject'] = 'Código de Acesso Wi-Fi - Confirmação'
+        msg['From'] = self.smtp_email
+        msg['To'] = target_email
+
+        try:
+            with smtplib.SMTP(self.SMTP_SERVER, self.SMTP_PORT) as server:
+                server.starttls()
+                server.login(self.smtp_email, self.smtp_password)
+                server.send_message(msg)
+            
+            logger.info(f"Email OTP enviado com sucesso para {target_email}")
+            return True
+            
+        except smtplib.SMTPAuthenticationError:
+            logger.error("Erro de Autenticação SMTP: Verifique o email e a Senha de App no .env")
+            return False
+        except Exception as e:
+            logger.error(f"Erro inesperado no envio de email: {str(e)}")
+            return False

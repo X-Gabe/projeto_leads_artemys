@@ -4,76 +4,79 @@ from app.models.access_session import AccessSession
 from app.services.otp_service import OTPService
 from datetime import datetime, timedelta
 import re
+import logging
+
+# Configuração de Logger
+logger = logging.getLogger(__name__)
 
 access_bp = Blueprint('access', __name__, url_prefix='/api/v1/access')
 
 
 class AccessValidator:
-    """Validates user input for access endpoints."""
+    """Valida inputs do usuário para os endpoints de acesso."""
     
     @staticmethod
     def is_valid_phone(phone):
-        """Validate phone number format (E.164)."""
+        """Valida formato de telefone E.164 (Ex: +5511999999999)."""
         pattern = r'^\+?55\d{10,11}$'
         cleaned = phone.replace(' ', '').replace('-', '').replace('(', '').replace(')', '')
         return bool(re.match(pattern, cleaned))
     
     @staticmethod
     def is_valid_email(email):
-        """Validate email format."""
+        """Valida formato de email."""
         pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         return bool(re.match(pattern, email))
     
     @staticmethod
     def is_valid_name(name):
-        """Validate full name."""
-        return len(name.strip()) >= 3 and len(name) <= 150
+        """Valida nome completo (mínimo 3 caracteres)."""
+        return name and len(name.strip()) >= 3 and len(name) <= 150
 
 
 @access_bp.route('/register', methods=['POST'])
 def register():
-    """Register a new user and initiate phone OTP verification.
+    """
+    Registra um novo usuário e inicia a verificação de telefone (Fase 1).
     
-    Request JSON:
+    Payload Esperado:
     {
-        "full_name": "John Doe",
+        "full_name": "João Silva",
         "phone": "+55 11 99999-9999",
-        "email": "john@example.com",
+        "email": "joao@email.com",
         "lgpd_consent": true
-    }
-    
-    Returns:
-    {
-        "success": true,
-        "session_id": 1,
-        "message": "Code sent to phone",
-        "expires_in": 600
     }
     """
     try:
         data = request.get_json()
         
-        # Validate required fields
-        if not data or not all(k in data for k in ['full_name', 'phone', 'email', 'lgpd_consent']):
-            return jsonify({'success': False, 'error': 'Missing required fields'}), 400
+        # 1. Validação de Campos Obrigatórios
+        required_fields = ['full_name', 'phone', 'email', 'lgpd_consent']
+        if not data or not all(k in data for k in required_fields):
+            return jsonify({'success': False, 'error': 'Campos obrigatórios faltando'}), 400
         
-        # Validate inputs
+        # 2. Validação de Formato
         if not AccessValidator.is_valid_name(data['full_name']):
-            return jsonify({'success': False, 'error': 'Invalid full name'}), 400
+            return jsonify({'success': False, 'error': 'Nome inválido (mínimo 3 caracteres)'}), 400
         
         if not AccessValidator.is_valid_phone(data['phone']):
-            return jsonify({'success': False, 'error': 'Invalid phone number format'}), 400
-        
+            return jsonify({'success': False, 'error': 'Formato de telefone inválido'}), 400
+            
         if not AccessValidator.is_valid_email(data['email']):
-            return jsonify({'success': False, 'error': 'Invalid email format'}), 400
-        
+            return jsonify({'success': False, 'error': 'Email inválido'}), 400
+            
         if not data.get('lgpd_consent'):
-            return jsonify({'success': False, 'error': 'LGPD consent is required'}), 400
-        
-        # Clean phone number
+            return jsonify({'success': False, 'error': 'Consentimento LGPD é obrigatório'}), 400
+            
+        # Limpar telefone
         phone = data['phone'].replace(' ', '').replace('-', '').replace('(', '').replace(')', '')
         
-        # Create new access session
+        # 3. Geração de OTP e Hash
+        otp_service = OTPService()
+        otp_code = otp_service.generate_otp()
+        otp_hash = otp_service.hash_otp(otp_code)
+        
+        # 4. Criação da Sessão
         session = AccessSession(
             full_name=data['full_name'],
             phone=phone,
@@ -82,209 +85,223 @@ def register():
             lgpd_consent_timestamp=datetime.utcnow(),
             lgpd_consent_ip=request.remote_addr,
             user_agent=request.headers.get('User-Agent'),
-            ip_address=request.remote_addr
+            ip_address=request.remote_addr,
+            # Campos de OTP
+            otp_code_hash=otp_hash,
+            otp_expires_at=datetime.utcnow() + timedelta(minutes=30), # Validade do código
+            otp_attempts=0,
+            created_at=datetime.utcnow()
         )
         
         db.session.add(session)
         db.session.commit()
         
-        # Send phone OTP
-        otp_service = OTPService()
-        otp_sent = otp_service.send_phone_otp(session.id, phone)
+        # 5. Envio do OTP (WhatsApp via iAxei)
+        sent = otp_service.send_phone_otp(phone, otp_code)
         
-        if not otp_sent:
+        if not sent:
+            # Se falhar o envio, removemos a sessão para não deixar "lixo"
             db.session.delete(session)
             db.session.commit()
-            return jsonify({'success': False, 'error': 'Failed to send OTP'}), 500
+            return jsonify({'success': False, 'error': 'Falha ao enviar código via WhatsApp'}), 500
         
         return jsonify({
             'success': True,
             'session_id': session.id,
-            'message': 'Verification code sent to your phone',
-            'expires_in': 600,
-            'phone_masked': phone[-4:]
+            'message': 'Código de verificação enviado para seu WhatsApp',
+            'expires_in': 1800, # 30 min
+            'phone_masked': f"***{phone[-4:]}"
         }), 201
     
     except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+        logger.error(f"Erro no registro: {str(e)}")
+        return jsonify({'success': False, 'error': 'Erro interno do servidor'}), 500
 
 
 @access_bp.route('/<int:session_id>/verify-phone', methods=['POST'])
 def verify_phone(session_id):
-    """Verify phone OTP and grant 30-minute internet access.
+    """
+    Verifica OTP de telefone e concede acesso à internet (Fase 1).
     
-    Request JSON:
-    {
-        "otp": "123456"
-    }
-    
-    Returns:
-    {
-        "success": true,
-        "message": "Phone verified. Internet access granted for 30 minutes.",
-        "internet_expires_at": "2024-01-15T10:30:00"
-    }
+    Payload Esperado:
+    { "otp": "123456" }
     """
     try:
         data = request.get_json()
+        otp_input = data.get('otp')
         
-        if not data or 'otp' not in data:
-            return jsonify({'success': False, 'error': 'OTP code required'}), 400
+        if not otp_input:
+            return jsonify({'success': False, 'error': 'Código OTP é obrigatório'}), 400
         
         session = AccessSession.query.get(session_id)
         if not session:
-            return jsonify({'success': False, 'error': 'Session not found'}), 404
+            return jsonify({'success': False, 'error': 'Sessão não encontrada'}), 404
         
-        # Check if already verified
+        # 1. Verificar se já foi validado
         if session.phone_verified:
-            return jsonify({'success': False, 'error': 'Phone already verified'}), 400
-        
-        # Verify OTP
+            return jsonify({'success': False, 'error': 'Telefone já verificado'}), 400
+            
+        # 2. Verificar Bloqueio por Tentativas (Brute-force protection)
+        if session.otp_locked_until and datetime.utcnow() < session.otp_locked_until:
+            wait_seconds = int((session.otp_locked_until - datetime.utcnow()).total_seconds())
+            return jsonify({
+                'success': False, 
+                'error': f'Muitas tentativas. Tente novamente em {wait_seconds} segundos'
+            }), 429
+
         otp_service = OTPService()
-        is_valid = otp_service.verify_phone_otp(session_id, data['otp'])
         
-        if not is_valid:
-            session.phone_otp_attempts += 1
-            if session.phone_otp_attempts >= 5:
-                session.phone_otp_locked_until = datetime.utcnow() + timedelta(minutes=5)
+        # 3. Validar OTP (Hash e Expiração)
+        if datetime.utcnow() > session.otp_expires_at:
+            return jsonify({'success': False, 'error': 'Código expirado. Solicite um novo.'}), 400
+
+        if not otp_service.verify_otp_hash(otp_input, session.otp_code_hash):
+            # Incrementa tentativas falhas
+            session.otp_attempts += 1
+            
+            # Bloqueia após 5 tentativas
+            if session.otp_attempts >= 5:
+                session.otp_locked_until = datetime.utcnow() + timedelta(minutes=5)
+                session.otp_attempts = 0 # Reseta contador após bloquear
+            
             db.session.commit()
-            return jsonify({'success': False, 'error': 'Invalid OTP'}), 400
-        
-        # Mark phone as verified and grant internet access
+            return jsonify({'success': False, 'error': 'Código inválido'}), 400
+            
+        # 4. Sucesso: Liberar Acesso
         session.phone_verified = True
         session.phone_verified_at = datetime.utcnow()
-        session.phone_otp_attempts = 0
+        session.otp_attempts = 0 # Reseta tentativas
+        session.otp_locked_until = None
+        
+        # Concede 30 minutos de internet
         session.grant_internet_access(duration_minutes=30)
         
+        db.session.commit()
+        
         return jsonify({
-            'success': True,
-            'message': 'Phone verified! Internet access granted for 30 minutes.',
-            'internet_expires_at': session.internet_expires_at.isoformat()
+            'success': True, 
+            'message': 'Telefone verificado com sucesso!',
+            'internet_expires_at': session.internet_expires_at.isoformat(),
+            'redirect': 'success.html'
         }), 200
-    
+        
     except Exception as e:
+        logger.error(f"Erro na verificação de telefone: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @access_bp.route('/<int:session_id>/renew-request', methods=['POST'])
 def renew_request(session_id):
-    """Request email OTP for renewal when access expires.
-    
-    Returns:
-    {
-        "success": true,
-        "message": "Verification code sent to email",
-        "expires_in": 600
-    }
+    """
+    Solicita renovação de acesso via Email (Fase 2).
+    Gera novo OTP e envia via SMTP.
     """
     try:
         session = AccessSession.query.get(session_id)
         if not session:
-            return jsonify({'success': False, 'error': 'Session not found'}), 404
-        
-        # Check if phone is verified
+            return jsonify({'success': False, 'error': 'Sessão não encontrada'}), 404
+            
+        # Verifica se passou pela Fase 1
         if not session.phone_verified:
-            return jsonify({'success': False, 'error': 'Phone verification required first'}), 400
-        
-        # Send email OTP
+            return jsonify({'success': False, 'error': 'Verificação de telefone necessária antes da renovação'}), 400
+            
+        # Gera novo OTP para Email
         otp_service = OTPService()
-        otp_sent = otp_service.send_email_otp(session.id, session.email)
+        otp_code = otp_service.generate_otp()
         
-        if not otp_sent:
-            return jsonify({'success': False, 'error': 'Failed to send OTP to email'}), 500
+        # Atualiza Sessão
+        session.otp_code_hash = otp_service.hash_otp(otp_code)
+        session.otp_expires_at = datetime.utcnow() + timedelta(minutes=30)
+        session.otp_attempts = 0 # Reseta tentativas para a nova fase
+        session.otp_locked_until = None
         
+        db.session.commit()
+        
+        # Envia Email
+        sent = otp_service.send_email_otp(session.email, otp_code)
+        
+        if not sent:
+            return jsonify({'success': False, 'error': 'Erro ao enviar email. Verifique o endereço cadastrado.'}), 500
+            
         return jsonify({
-            'success': True,
-            'message': 'Verification code sent to your email',
-            'expires_in': 600
+            'success': True, 
+            'message': f'Código de renovação enviado para {session.email}',
+            'expires_in': 1800
         }), 200
-    
+        
     except Exception as e:
+        logger.error(f"Erro na solicitação de renovação: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @access_bp.route('/<int:session_id>/verify-email', methods=['POST'])
 def verify_email(session_id):
-    """Verify email OTP and renew internet access for another 30 minutes.
-    
-    Request JSON:
-    {
-        "otp": "123456"
-    }
-    
-    Returns:
-    {
-        "success": true,
-        "message": "Email verified. Access renewed for 30 minutes.",
-        "internet_expires_at": "2024-01-15T11:00:00"
-    }
+    """
+    Verifica OTP de email e renova o acesso à internet (Fase 2).
     """
     try:
         data = request.get_json()
-        
-        if not data or 'otp' not in data:
-            return jsonify({'success': False, 'error': 'OTP code required'}), 400
+        otp_input = data.get('otp')
         
         session = AccessSession.query.get(session_id)
         if not session:
-            return jsonify({'success': False, 'error': 'Session not found'}), 404
-        
-        # Verify OTP
+            return jsonify({'success': False, 'error': 'Sessão não encontrada'}), 404
+            
+        # Verificar Bloqueio (Brute-force)
+        if session.otp_locked_until and datetime.utcnow() < session.otp_locked_until:
+            wait_seconds = int((session.otp_locked_until - datetime.utcnow()).total_seconds())
+            return jsonify({
+                'success': False, 
+                'error': f'Muitas tentativas. Aguarde {wait_seconds}s'
+            }), 429
+            
         otp_service = OTPService()
-        is_valid = otp_service.verify_email_otp(session_id, data['otp'])
         
-        if not is_valid:
-            session.email_otp_attempts += 1
-            if session.email_otp_attempts >= 5:
-                session.email_otp_locked_until = datetime.utcnow() + timedelta(minutes=5)
+        # Validar OTP
+        if datetime.utcnow() > session.otp_expires_at:
+            return jsonify({'success': False, 'error': 'Código expirado'}), 400
+            
+        if not otp_service.verify_otp_hash(otp_input, session.otp_code_hash):
+            session.otp_attempts += 1
+            if session.otp_attempts >= 5:
+                session.otp_locked_until = datetime.utcnow() + timedelta(minutes=5)
+                session.otp_attempts = 0
             db.session.commit()
-            return jsonify({'success': False, 'error': 'Invalid OTP'}), 400
-        
-        # Mark email as verified and renew access
+            return jsonify({'success': False, 'error': 'Código inválido'}), 400
+            
+        # Sucesso: Renovar Acesso
         session.email_verified = True
         session.email_verified_at = datetime.utcnow()
-        session.email_otp_attempts = 0
+        session.otp_attempts = 0
+        session.otp_locked_until = None
+        
+        # Renova por mais 30 minutos
         session.renew_internet_access(duration_minutes=30)
+        db.session.commit()
         
         return jsonify({
-            'success': True,
-            'message': 'Email verified! Access renewed for another 30 minutes.',
-            'internet_expires_at': session.internet_expires_at.isoformat()
+            'success': True, 
+            'message': 'Acesso renovado com sucesso!',
+            'internet_expires_at': session.internet_expires_at.isoformat(),
+            'redirect': 'success.html'
         }), 200
-    
+
     except Exception as e:
+        logger.error(f"Erro na verificação de email: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @access_bp.route('/<int:session_id>/status', methods=['GET'])
 def get_status(session_id):
-    """Get current access session status.
-    
-    Returns:
-    {
-        "success": true,
-        "session": {
-            "id": 1,
-            "full_name": "John Doe",
-            "email": "john@example.com",
-            "phone_verified": true,
-            "email_verified": true,
-            "internet_active": true,
-            "internet_expires_at": "2024-01-15T10:30:00",
-            "remaining_time": 1234,
-            "renewal_count": 3
-        }
-    }
-    """
+    """Retorna o status atual da sessão (tempo restante, verificações)."""
     try:
         session = AccessSession.query.get(session_id)
         if not session:
-            return jsonify({'success': False, 'error': 'Session not found'}), 404
-        
+            return jsonify({'success': False, 'error': 'Sessão não encontrada'}), 404
+            
         return jsonify({
             'success': True,
             'session': session.to_dict()
         }), 200
-    
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
