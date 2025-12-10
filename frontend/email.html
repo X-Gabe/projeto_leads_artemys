@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cadastro do E-mail</title>
+
+  <!-- Estilos globais -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/loader.css">
+</head>
+
+<body>
+  <!-- Container principal da página -->
+  <main class="container">
+    <div class="card">
+
+      <!-- Branding opcional -->
+      <div class="brand">
+        <img src="imagem/ChatGPT Image 16 de nov. de 2025, 09_59_43.png">
+        <h1>Cadastrar E-mail!</h1>
+      </div>
+
+      <!-- Texto explicativo -->
+      <p class="notice">Digite seu endereço de e-mail para continuar o cadastro.</p>
+
+      <!-- Formulário -->
+      <form id="emailForm">
+
+        <div class="field">
+          <label for="emailInput">Seu e-mail</label>
+          <input 
+            type="email" 
+            id="emailInput" 
+            placeholder="exemplo@email.com"
+            autocomplete="email"
+            required>
+        </div>
+
+        <!-- Caixa de erro dinâmica -->
+
+        <div class="consent">
+            <div class="links">
+                <a href="#" onclick="return App.openDoc('privacy')">Política de Privacidade</a>
+                <a href="#" onclick="return App.openDoc('terms')">Termos de Uso</a>
+            </div>
+
+            <br>
+
+        <div class="form-group checkbox">
+            <input type="checkbox" id="lgpdConsent" name="lgpdConsent" required>
+                <label for="lgpdConsent" class="checkbox-label">Concordo em compartilhar meus dados pessoais para fins de acesso à rede Wi-Fi conforme a LGPD *</label>
+                <span class="error-message" id="lgpdError"></span>
+        </div>
+
+        <br>
+        
+        <!-- Botões -->
+        <div class="actions">
+          <button type="submit">Continuar</button>
+          <a href="index.html" class="button" style="background:#2a3142;">Voltar</a>
+        </div>
+
+       <!-- Caixa de erro dinâmica -->
+        <div id="errorMessage" class="error"></div>
+
+      </form>
+
+    </div>
+  </main>
+
+  <!-- Loader -->
+  <div id="loader">
+    <img src="imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
+    <img src="imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
+    <img src="imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/loader.js"></script>
+  <script src="js/email.js"></script>
+</body>
+
+</html>

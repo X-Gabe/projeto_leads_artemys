@@ -1,16 +1,62 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
+
 <head>
+  <meta charset="utf-8">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wi-Fi Visitantes — Registro</title>
 
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Conectar à Rede Wi-Fi</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/register.css">
-    <link rel="stylesheet" href="css/loader.css">
-
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/loader.css">
 </head>
-<body class="dark-mode">
+
+<body>
+
+  <main class="container">
+    <section class="card">
+
+      <header class="brand">
+        <img src="imagem/ChatGPT Image 16 de nov. de 2025, 09_59_43.png" alt="Empresa">
+        <h1>Criar Conta</h1>
+      </header>
+
+      <form id="registerForm" method="post">
+
+        <!-- NOME -->
+        <div class="field">
+          <label for="fullName">Nome completo</label>
+          <input id="fullName" name="fullName" type="text" placeholder="Seu nome completo" required>
+        </div>
+
+        <!-- TELEFONE -->
+        <div class="field">
+          <label for="phone">Telefone</label>
+          <input id="phone" name="phone" type="tel" placeholder="+55 11 99999-9999" required>
+        </div>
+
+        <!-- CONSENTIMENTO -->
+        <div class="consent">
+          <div class="links">
+            <a href="#" onclick="return App.openDoc('privacy')">Política de Privacidade</a>
+            <a href="#" onclick="return App.openDoc('terms')">Termos de Uso</a>
+            <a href="login.html">Voltar ao Login</a>
+          </div>
+
+          <br>
+
+          <input id="lgpdConsent" type="checkbox" required>
+          <label for="lgpdConsent">Concordo com a Política de Privacidade</label>
+        </div>
+
+        <!-- BOTÃO -->
+        <button type="submit" id="submitBtn">Registrar</button>
+
+        <div id="error" class="error"></div>
+
+      </form>
+    </section>
+  </main>
 
   <div id="loader">
     <img src="imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
@@ -18,101 +64,25 @@
     <img src="imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
   </div>
 
-    <div class="container">
-        <div class="card">
-            <div class="header">
-                <h1>Bem-vindo a Iaxei</h1>
-                <p>Crie sua conta para acessar a internet</p>
-            </div>
+  <script src="js/loader.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/register.js"></script>
+  <script>
+    App.init({
+      backBaseUrl: "https://api.portal.empresa.com.br",
+      endpoints: {
+        start: "/api/v1/identity/start",
+        verify: "/api/v1/identity/verify",
+        consent: "/api/v1/consent"
+      },
+      hotspot: {
+        linkLoginOnly: "$(link-login-only)",
+        linkRedirect: "$(link-redirect)"
+      }
+    });
+  </script>
 
-            <form id="registerForm" class="form">
-                <div class="form-group">
-                    <label for="fullName">Nome Completo *</label>
-                    <input 
-                        type="text" 
-                        id="fullName" 
-                        name="fullName" 
-                        placeholder="Seu nome completo" 
-                        required
-                        autocomplete="name"
-                    >
-                    <span class="error-message" id="nameError"></span>
-                </div>
 
-                <br>
-
-                <div class="form-group">
-                    <label for="phone">Número de Telefone *</label>
-                    <input 
-                        type="tel" 
-                        id="phone" 
-                        name="phone" 
-                        placeholder="+55 (11) 9999-9999" 
-                        required
-                        autocomplete="tel"
-                    >
-                    <span class="error-message" id="phoneError"></span>
-                </div>
-
-                <br>
-
-                <div class="form-group">
-                    <label for="email">Email *</label>
-                    <input 
-                        type="email" 
-                        id="email" 
-                        name="email" 
-                        placeholder="seu@email.com" 
-                        required
-                        autocomplete="email"
-                    >
-                    <span class="error-message" id="emailError"></span>
-                </div>
-
-            <div class="consent">
-                <div class="links">
-                <a href="#" onclick="return App.openDoc('privacy')">Política de Privacidade</a>
-                <a href="#" onclick="return App.openDoc('terms')">Termos de Uso</a>
-            </div>
-
-            <br>
-
-                <div class="form-group checkbox">
-                    <input 
-                        type="checkbox" 
-                        id="lgpdConsent" 
-                        name="lgpdConsent" 
-                        required
-                    >
-                    <label for="lgpdConsent" class="checkbox-label">
-                        Concordo em compartilhar meus dados pessoais para fins de acesso à rede Wi-Fi conforme a LGPD *
-                    </label>
-                    <span class="error-message" id="lgpdError"></span>
-                </div>
-
-                <br>
-
-                <button type="submit" class="btn btn-primary" id="submitBtn">
-                    Continuar
-                </button>
-            </form>
-
-            <div class="loading" id="loading" style="display: none;">
-                <div class="spinner"></div>
-                <p>Verificando dados...</p>
-            </div>
-
-            <div class="message success" id="successMessage" style="display: none;">
-                <p id="successText"></p>
-            </div>
-
-            <div class="message error" id="errorMessage" style="display: none;">
-                <p id="errorText"></p>
-            </div>
-        </div>
-    </div>
-
-    <script src="js/loader.js"></script>
-    <script src="js/register.js"></script>
 </body>
+
 </html>
