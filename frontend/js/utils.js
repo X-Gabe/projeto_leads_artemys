@@ -13,7 +13,7 @@ async function apiCall(endpoint, method = 'POST', data = null) {
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(result.error || 'Erro na API');
+            throw new Error(result.error || 'API error');
         }
 
         return result;
@@ -38,50 +38,29 @@ function clearSession() {
 }
 
 function validatePhone(phone) {
-    // Aceita apenas números, mínimo 10 dígitos
     const cleaned = phone.replace(/\D/g, '');
     return cleaned.length >= 10;
 }
 
-// --- ESTA FUNÇÃO ESTAVA FALTANDO ---
-function validateEmail(email) {
-    const re = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    return re.test(String(email).toLowerCase());
-}
-// -----------------------------------
-
 function formatPhone(phone) {
     const cleaned = phone.replace(/\D/g, '');
-    return cleaned.startsWith('55') ? `+${cleaned}` : `+55${cleaned}`;
+    return '+55' + cleaned;
 }
 
 function showError(message) {
-    const existing = document.querySelector('.alert-danger');
-    if (existing) existing.remove();
-
     const alert = document.createElement('div');
     alert.className = 'alert alert-danger';
     alert.textContent = message;
-    
-    // Insere no topo
-    const container = document.querySelector('.card') || document.body;
-    container.insertBefore(alert, container.firstChild);
-    
+    document.body.insertBefore(alert, document.body.firstChild);
     setTimeout(() => alert.remove(), 4000);
 }
 
 function showSuccess(message) {
-    const existing = document.querySelector('.alert-success');
-    if (existing) existing.remove();
-
     const alert = document.createElement('div');
     alert.className = 'alert alert-success';
     alert.textContent = message;
-    
-    const container = document.querySelector('.card') || document.body;
-    container.insertBefore(alert, container.firstChild);
-    
-    setTimeout(() => alert.remove(), 3000);
+    document.body.insertBefore(alert, document.body.firstChild);
+    setTimeout(() => alert.remove(), 2500);
 }
 
 function setLoading(button, loading = true) {
@@ -99,28 +78,12 @@ function setLoading(button, loading = true) {
 
 function startOTPTimer(duration, callback) {
     let remaining = duration;
-    callback(remaining); // Chama imediatamente
-
     const timer = setInterval(() => {
         remaining--;
         callback(remaining);
-
         if (remaining <= 0) clearInterval(timer);
     }, 1000);
-
     return timer;
 }
 
-export {
-    apiCall,
-    saveSession,
-    getSession,
-    clearSession,
-    validatePhone,
-    validateEmail, // Exportando a função adicionada
-    formatPhone,
-    showError,
-    showSuccess,
-    setLoading,
-    startOTPTimer
-};
+export { apiCall, saveSession, getSession, clearSession, validatePhone, formatPhone, showError, showSuccess, setLoading, startOTPTimer };
