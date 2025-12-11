@@ -1,66 +1,49 @@
-from app import db
+from app.db.models import db
 from datetime import datetime, timedelta
 from sqlalchemy.dialects.mysql import JSON
 
-
 class AccessSession(db.Model):
-    """Model for managing user Wi-Fi access sessions.
-    
-    Represents a user's current internet access grant with phone and email
-    verification states. Each session expires after 30 minutes and can be
-    renewed indefinitely through email verification.
-    """
-    
     __tablename__ = 'access_sessions'
     
     id = db.Column(db.Integer, primary_key=True)
-    
-    # User Information
     full_name = db.Column(db.String(150), nullable=False)
     phone = db.Column(db.String(20), nullable=False, index=True)
     email = db.Column(db.String(120), nullable=False, index=True)
     
-    # Verification Status
     phone_verified = db.Column(db.Boolean, default=False)
     phone_verified_at = db.Column(db.DateTime)
     email_verified = db.Column(db.Boolean, default=False)
     email_verified_at = db.Column(db.DateTime)
     
-    # LGPD Consent
     lgpd_consent = db.Column(db.Boolean, default=False)
     lgpd_consent_timestamp = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    lgpd_consent_ip = db.Column(db.String(45))  # Support IPv4 and IPv6
+    lgpd_consent_ip = db.Column(db.String(45))
     
-    # Internet Access Control
     internet_active = db.Column(db.Boolean, default=False)
     internet_expires_at = db.Column(db.DateTime)
     access_granted_at = db.Column(db.DateTime)
-        mac_address = db.Column(db.String(17), nullable=True)
+    mac_address = db.Column(db.String(17), nullable=True)
     access_token = db.Column(db.String(255), nullable=True)
     internet_access_granted_at = db.Column(db.DateTime, nullable=True)
     
-    # OTP Management
     phone_otp_attempts = db.Column(db.Integer, default=0)
     email_otp_attempts = db.Column(db.Integer, default=0)
     phone_otp_locked_until = db.Column(db.DateTime)
     email_otp_locked_until = db.Column(db.DateTime)
-        otp_code_hash = db.Column(db.String(255), nullable=True)
+    otp_code_hash = db.Column(db.String(255), nullable=True)
     otp_expires_at = db.Column(db.DateTime, nullable=True)
     otp_attempts = db.Column(db.Integer, default=0)
     otp_locked_until = db.Column(db.DateTime, nullable=True)
     
-    # Renewal Tracking
     renewal_count = db.Column(db.Integer, default=0)
     last_renewal_at = db.Column(db.DateTime)
     
-    # Session Metadata
     user_agent = db.Column(db.String(255))
     ip_address = db.Column(db.String(45))
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Additional Metadata
-    metadata = db.Column(JSON, default={})
+    session_metadata= db.Column(JSON, default={})
     
     def __repr__(self):
         return f'<AccessSession {self.id}: {self.email}>'

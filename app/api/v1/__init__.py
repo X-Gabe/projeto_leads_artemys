@@ -1,1 +1,1 @@
-__init__.py  # API v1 endpoints package
+# Pacote V1 limpo

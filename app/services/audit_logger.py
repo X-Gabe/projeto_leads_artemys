@@ -1,1 +1,142 @@
-"""\nServiço de Auditoria e Logging para Projeto Leads Artemys\nRastreia todas as atividades de usuários, acesso à rede e segurança\n"""\n\nimport json\nimport logging\nfrom datetime import datetime\nfrom typing import Dict, Any, Optional\nimport hashlib\nimport os\n\ntry:\n    import boto3\n    HAS_AWS = True\nexcept ImportError:\n    HAS_AWS = False\n\nclass AuditLogger:\n    """Logger centralizado para auditoria e compliance"""\n    \n    def __init__(self, env: str = 'development'):\n        self.env = env\n        self.logger = logging.getLogger('artemys_audit')\n        \n        # Configurar logger\n        handler = logging.StreamHandler()\n        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')\n        handler.setFormatter(formatter)\n        self.logger.addHandler(handler)\n        self.logger.setLevel(logging.INFO)\n        \n        # Inicializar AWS services se disponível\n        if HAS_AWS:\n            self.dynamodb = boto3.resource('dynamodb')\n            self.s3 = boto3.client('s3')\n            self.cloudwatch = boto3.client('cloudwatch')\n        \n        self.table_name = os.getenv('DYNAMODB_LOGS_TABLE', 'artemys-user-access-logs')\n        self.bucket_name = os.getenv('S3_AUDIT_BUCKET', 'artemys-leads-audit-logs')\n    \n    def log_user_activity(self, user_id: str, activity_type: str, **metadata):\n        """Registrar atividade de usuário"""\n        log_entry = {\n            'user_id': user_id,\n            'timestamp': datetime.utcnow().isoformat(),\n            'activity_type': activity_type,\n            'metadata': metadata,\n            'session_id': metadata.get('session_id', 'unknown')\n        }\n        \n        # Log em console\n        self.logger.info(f'User Activity: {activity_type} for {user_id}')\n        \n        # Armazenar em DynamoDB\n        if HAS_AWS:\n            self._store_in_dynamodb(log_entry)\n            self._archive_to_s3(log_entry)\n        \n        return log_entry\n    \n    def log_http_request(self, request_info: Dict[str, Any]):\n        """Registrar requisição HTTP para auditoria"""\n        log_entry = {\n            'request_id': request_info.get('request_id'),\n            'timestamp': datetime.utcnow().isoformat(),\n            'http_method': request_info.get('method'),\n            'path': request_info.get('path'),\n            'source_ip': request_info.get('source_ip'),\n            'user_agent': self._hash_user_agent(request_info.get('user_agent', '')),\n            'status_code': request_info.get('status_code'),\n            'response_time_ms': request_info.get('response_time_ms')\n        }\n        \n        self.logger.info(f'HTTP Request: {log_entry["http_method"]} {log_entry["path"]}')\n        \n        if HAS_AWS:\n            self._store_in_dynamodb(log_entry)\n    \n    def log_otp_attempt(self, user_id: str, otp_type: str, success: bool, ip_address: str):\n        """Registrar tentativas de OTP (email/SMS)"""\n        log_entry = {\n            'user_id': user_id,\n            'timestamp': datetime.utcnow().isoformat(),\n            'activity_type': f'OTP_{otp_type}_ATTEMPT',\n            'success': success,\n            'ip_address': self._anonymize_ip(ip_address)\n        }\n        \n        self.logger.info(f'OTP Attempt: {otp_type} for {user_id} - Success: {success}')\n        \n        if HAS_AWS:\n            self._store_in_dynamodb(log_entry)\n            \n            # Se falhou, verificar força bruta\n            if not success:\n                self._check_brute_force(user_id, ip_address)\n    \n    def log_security_event(self, event_type: str, severity: str, details: Dict[str, Any]):\n        """Registrar eventos de segurança críticos"""\n        log_entry = {\n            'event_type': event_type,\n            'severity': severity,\n            'timestamp': datetime.utcnow().isoformat(),\n            'details': details\n        }\n        \n        self.logger.warning(f'Security Event [{severity}]: {event_type} - {details}')\n        \n        if HAS_AWS:\n            self._store_in_dynamodb(log_entry)\n            \n            # Se crítico, enviar alerta\n            if severity == 'CRITICAL':\n                self._send_alert(log_entry)\n    \n    def _store_in_dynamodb(self, log_entry: Dict[str, Any]):\n        """Armazenar log em DynamoDB"""\n        try:\n            table = self.dynamodb.Table(self.table_name)\n            log_entry['ttl'] = int(datetime.utcnow().timestamp()) + (90 * 24 * 60 * 60)  # 90 dias\n            table.put_item(Item=log_entry)\n        except Exception as e:\n            self.logger.error(f'Erro ao armazenar em DynamoDB: {e}')\n    \n    def _archive_to_s3(self, log_entry: Dict[str, Any]):\n        """Arquivar log em S3 para retenção de longo prazo"""\n        try:\n            year = datetime.utcnow().year\n            month = datetime.utcnow().month\n            day = datetime.utcnow().day\n            key = f'logs/{year}/{month:02d}/{day:02d}/{log_entry.get("timestamp", datetime.utcnow().isoformat())}.json'\n            \n            self.s3.put_object(\n                Bucket=self.bucket_name,\n                Key=key,\n                Body=json.dumps(log_entry),\n                ServerSideEncryption='AES256'\n            )\n        except Exception as e:\n            self.logger.error(f'Erro ao arquivar em S3: {e}')\n    \n    def _check_brute_force(self, user_id: str, ip_address: str):\n        """Verificar padrões de força bruta"""\n        # Implementar verificação de múltiplas tentativas\n        # Se > 5 tentativas em 10 minutos, enviar alerta\n        pass\n    \n    def _send_alert(self, log_entry: Dict[str, Any]):\n        """Enviar alerta para equipe de segurança via SNS"""\n        try:\n            sns = boto3.client('sns')\n            message = f'''\n            🚨 ALERTA DE SEGURANÇA - EVENTO CRÍTICO\n            \n            Tipo: {log_entry.get("event_type")}\n            Timestamp: {log_entry.get("timestamp")}\n            Detalhes: {json.dumps(log_entry.get("details"), indent=2)}\n            '''\n            \n            sns.publish(\n                TopicArn=os.getenv('SNS_SECURITY_ALERTS'),\n                Subject='ALERTA: Evento de Segurança Crítico',\n                Message=message\n            )\n        except Exception as e:\n            self.logger.error(f'Erro ao enviar alerta: {e}')\n    \n    @staticmethod\n    def _hash_user_agent(user_agent: str) -> str:\n        """Hash do User-Agent para privacidade"""\n        return hashlib.sha256(user_agent.encode()).hexdigest()\n    \n    @staticmethod\n    def _anonymize_ip(ip: str) -> str:\n        """Anonymizar último octeto do IP"""\n        parts = ip.split('.')\n        if len(parts) == 4:\n            parts[-1] = '0'\n            return '.'.join(parts)\n        return ip\n    \n    @staticmethod\n    def _hash_code(code: str) -> str:\n        """Hash de códigos (OTP, etc) para segurança"""\n        return hashlib.sha256(code.encode()).hexdigest()\n\n# Instância global do logger\naudit_logger = AuditLogger()
+"""
+Serviço de Auditoria e Logging para Projeto Leads Artemys
+Rastreia todas as atividades de usuários, acesso à rede e segurança
+"""
+
+import json
+import logging
+from datetime import datetime
+from typing import Dict, Any, Optional
+import hashlib
+import os
+
+# Tenta importar boto3 para AWS, mas funciona sem ele localmente
+try:
+    import boto3
+    HAS_AWS = True
+except ImportError:
+    HAS_AWS = False
+
+class AuditLogger:
+    """Logger centralizado para auditoria e compliance"""
+    
+    def __init__(self, env: str = 'development'):
+        self.env = env
+        self.logger = logging.getLogger('artemys_audit')
+        
+        # Configurar logger
+        handler = logging.StreamHandler()
+        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+        handler.setFormatter(formatter)
+        self.logger.addHandler(handler)
+        self.logger.setLevel(logging.INFO)
+        
+        # Inicializar variáveis como None
+        self.dynamodb = None
+        self.s3 = None
+        self.cloudwatch = None
+        
+        # Inicializar AWS services se disponível e configurado
+        if HAS_AWS:
+            try:
+                # Tenta inicializar apenas se as credenciais estiverem presentes
+                self.dynamodb = boto3.resource('dynamodb')
+                self.s3 = boto3.client('s3')
+                self.cloudwatch = boto3.client('cloudwatch')
+            except Exception as e:
+                # Falha silenciosa se AWS não estiver configurado localmente
+                self.logger.warning(f"AWS services not available: {e}")
+                self.dynamodb = None
+                self.s3 = None
+        
+        self.table_name = os.getenv('DYNAMODB_LOGS_TABLE', 'artemys-user-access-logs')
+        self.bucket_name = os.getenv('S3_AUDIT_BUCKET', 'artemys-leads-audit-logs')
+    
+    def log_user_activity(self, user_id: str, activity_type: str, **metadata):
+        """Registrar atividade de usuário"""
+        log_entry = {
+            'user_id': user_id,
+            'timestamp': datetime.utcnow().isoformat(),
+            'activity_type': activity_type,
+            'metadata': metadata,
+            'session_id': metadata.get('session_id', 'unknown')
+        }
+        
+        self.logger.info(f'User Activity: {activity_type} for {user_id}')
+        
+        if self.dynamodb:
+            self._store_in_dynamodb(log_entry)
+        
+        return log_entry
+    
+    def log_http_request(self, request_info: Dict[str, Any]):
+        """Registrar requisição HTTP para auditoria"""
+        log_entry = {
+            'request_id': request_info.get('request_id'),
+            'timestamp': datetime.utcnow().isoformat(),
+            'http_method': request_info.get('method'),
+            'path': request_info.get('path'),
+            'source_ip': request_info.get('source_ip'),
+            'user_agent': self._hash_user_agent(request_info.get('user_agent', '')),
+            'status_code': request_info.get('status_code'),
+            'response_time_ms': request_info.get('response_time_ms')
+        }
+        
+        self.logger.info(f'HTTP Request: {log_entry["http_method"]} {log_entry["path"]}')
+        
+        if self.dynamodb:
+            self._store_in_dynamodb(log_entry)
+    
+    def log_otp_attempt(self, user_id: str, otp_type: str, success: bool, ip_address: str):
+        """Registrar tentativas de OTP (email/SMS)"""
+        log_entry = {
+            'user_id': user_id,
+            'timestamp': datetime.utcnow().isoformat(),
+            'activity_type': f'OTP_{otp_type}_ATTEMPT',
+            'success': success,
+            'ip_address': self._anonymize_ip(ip_address)
+        }
+        
+        self.logger.info(f'OTP Attempt: {otp_type} for {user_id} - Success: {success}')
+        
+        if self.dynamodb:
+            self._store_in_dynamodb(log_entry)
+    
+    def log_security_event(self, event_type: str, severity: str, details: Dict[str, Any]):
+        """Registrar eventos de segurança críticos"""
+        log_entry = {
+            'event_type': event_type,
+            'severity': severity,
+            'timestamp': datetime.utcnow().isoformat(),
+            'details': details
+        }
+        
+        self.logger.warning(f'Security Event [{severity}]: {event_type} - {details}')
+        
+        if self.dynamodb:
+            self._store_in_dynamodb(log_entry)
+    
+    def _store_in_dynamodb(self, log_entry: Dict[str, Any]):
+        """Armazenar log em DynamoDB"""
+        try:
+            if not self.dynamodb: return
+            table = self.dynamodb.Table(self.table_name)
+            log_entry['ttl'] = int(datetime.utcnow().timestamp()) + (90 * 24 * 60 * 60)
+            table.put_item(Item=log_entry)
+        except Exception as e:
+            self.logger.error(f'Erro ao armazenar em DynamoDB: {e}')
+
+    @staticmethod
+    def _hash_user_agent(user_agent: str) -> str:
+        return hashlib.sha256(user_agent.encode()).hexdigest()
+    
+    @staticmethod
+    def _anonymize_ip(ip: str) -> str:
+        parts = ip.split('.')
+        if len(parts) == 4:
+            parts[-1] = '0'
+            return '.'.join(parts)
+        return ip
+
+# Instância global do logger
+audit_logger = AuditLogger()

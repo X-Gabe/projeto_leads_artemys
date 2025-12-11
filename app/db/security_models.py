@@ -5,14 +5,15 @@ user access tracking, and detection of illicit content access.
 """
 
 from datetime import datetime
-from sqlalchemy import Column, String, DateTime, Integer, Text, Boolean, Float, Index
-from sqlalchemy.dialects.mysql import LONGTEXT
-from app.db.db import Base
+# Adicionei 'JSON' aqui para garantir compatibilidade
+from sqlalchemy import Column, String, DateTime, Integer, Text, Boolean, Float, Index, JSON
+# REMOVIDO: from sqlalchemy.dialects.mysql import LONGTEXT (Incompatível com SQLite)
+from app.db.models import db
 import hashlib
 import json
 
 
-class UserAccessLog(Base):
+class UserAccessLog(db.Model):
     """Tracks every URL and domain accessed by users"""
     __tablename__ = 'user_access_logs'
     
@@ -21,16 +22,17 @@ class UserAccessLog(Base):
     session_id = Column(String(255), nullable=False, index=True)
     
     # URL/Domain Information
-    url = Column(LONGTEXT, nullable=False)
+    # CORREÇÃO: LONGTEXT -> Text
+    url = Column(Text, nullable=False)
     domain = Column(String(255), nullable=False, index=True)
-    path = Column(LONGTEXT)
-    query_params = Column(LONGTEXT)  # JSON-encoded query parameters
+    path = Column(Text)
+    query_params = Column(Text)  # JSON-encoded query parameters
     
     # Device and Connection Information
     ip_address_partial = Column(String(15), nullable=False)  # First 3 octets only
     ip_address_hash = Column(String(64), nullable=False, index=True)  # SHA256 hash of full IP
     user_agent_hash = Column(String(64), nullable=False, index=True)  # SHA256 hash
-    user_agent_original = Column(LONGTEXT)  # Full User-Agent for analysis
+    user_agent_original = Column(Text)  # Full User-Agent for analysis
     
     # Device Fingerprinting
     device_fingerprint = Column(String(64), nullable=False, index=True)  # Device identifier
@@ -50,7 +52,7 @@ class UserAccessLog(Base):
     
     # Content Analysis
     page_title = Column(String(500))
-    meta_description = Column(LONGTEXT)
+    meta_description = Column(Text)
     content_hash = Column(String(64))  # Hash of page content for comparison
     
     # Risk Assessment
@@ -71,7 +73,7 @@ class UserAccessLog(Base):
     )
 
 
-class SecurityIncident(Base):
+class SecurityIncident(db.Model):
     """Records detected security incidents and suspicious activities"""
     __tablename__ = 'security_incidents'
     
@@ -85,26 +87,26 @@ class SecurityIncident(Base):
     # Incident Details
     incident_type = Column(String(100), nullable=False, index=True)  # e.g., 'illicit_content', 'brute_force', 'anomaly'
     severity = Column(String(20), nullable=False)  # 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'
-    description = Column(LONGTEXT, nullable=False)
+    description = Column(Text, nullable=False)
     
     # Related Access
-    related_url = Column(LONGTEXT)
+    related_url = Column(Text)
     related_domain = Column(String(255), index=True)
     ip_address_hash = Column(String(64), nullable=False, index=True)
     
     # Detection Method
     detection_method = Column(String(100))  # e.g., 'keyword_filter', 'domain_blacklist', 'pattern_analysis'
     detection_confidence = Column(Float)  # 0-100 confidence percentage
-    matched_rules = Column(LONGTEXT)  # JSON array of rules that matched
+    matched_rules = Column(Text)  # JSON array of rules that matched
     
     # Metadata
     device_fingerprint = Column(String(64), index=True)
-    geolocation_info = Column(LONGTEXT)  # JSON with country, city, coordinates
+    geolocation_info = Column(Text)  # JSON with location data
     
     # Response Actions
     action_taken = Column(String(100))  # 'blocked', 'warned', 'logged', 'escalated'
     escalated_to_admin = Column(Boolean, default=False, index=True)
-    admin_notes = Column(LONGTEXT)
+    admin_notes = Column(Text)
     
     # Timeline
     detected_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
@@ -124,7 +126,7 @@ class SecurityIncident(Base):
     )
 
 
-class ContentBlacklist(Base):
+class ContentBlacklist(db.Model):
     """Blacklist of domains and keywords for illicit content"""
     __tablename__ = 'content_blacklist'
     
@@ -149,14 +151,14 @@ class ContentBlacklist(Base):
     is_active = Column(Boolean, default=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    notes = Column(LONGTEXT)
+    notes = Column(Text)
     
     __table_args__ = (
         Index('idx_active_entries', 'is_active', 'entry_type'),
     )
 
 
-class AnomalyDetection(Base):
+class AnomalyDetection(db.Model):
     """Tracks behavioral anomalies for statistical analysis"""
     __tablename__ = 'anomaly_detection'
     
@@ -168,11 +170,11 @@ class AnomalyDetection(Base):
     
     # Anomaly Type
     anomaly_type = Column(String(100), nullable=False, index=True)  # 'unusual_access_pattern', 'rapid_domain_switching', etc.
-    description = Column(LONGTEXT, nullable=False)
+    description = Column(Text, nullable=False)
     
     # Anomaly Metrics
-    baseline_behavior = Column(LONGTEXT)  # JSON with user's normal behavior
-    current_behavior = Column(LONGTEXT)  # JSON with current behavior
+    baseline_behavior = Column(Text)  # JSON with baseline
+    current_behavior = Column(Text)  # JSON with current behavior
     deviation_percentage = Column(Float)  # % deviation from baseline
     anomaly_score = Column(Float)  # 0-100 anomaly score
     

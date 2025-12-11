@@ -3,90 +3,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificação OTP - Leads Artemys</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/loader.css">
-    <style>
-        div .actions {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 7px;
-        }
-    </style>
+    <title>Verificação OTP</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/loader.css">
 </head>
 <body>
-
     <div class="container">
         <div class="card">
-
             <div class="header" style="text-align: center;">
-                <h1>Verificação de Identidade</h1>
-                <p id="headerSubtitle">Digite o código enviado via WhatsApp</p>
+                <h1>Confirme o Código</h1>
+                <p id="headerSubtitle">Digite o código enviado</p>
             </div>
 
-            <form id="verifyForm">
-
+            <form id="verifyForm" style="text-align: center;">
                 <div class="form-group">
-                    <label for="verificationMethod" id="methodLabel">Método</label>
-                    <input type="text" id="verificationMethod" value="Telefone (WhatsApp)" readonly>
+                    <label id="methodLabel">Método de Envio</label>
+                    <input type="text" id="verificationMethod" value="..." style="text-align:center;" readonly>
                 </div>
-
                 <br>
-
                 <div class="form-group">
-                    <label for="phone">Telefone</label>
-                    <input id="phone" name="phone" type="tel" placeholder="+55 11 99999-9999" required>
-                </div>
-
-                <br>
-
-                <div class="form-group">
-                    <label for="otpInput">Código de Verificação</label>
-                    <input type="text" id="otpInput" class="otp-input" maxlength="6" placeholder="000000" required>
+                    <input type="text" id="otpInput" class="otp-input" maxlength="6"
+                           placeholder="000000" required style="text-align:center; font-size: 24px; letter-spacing: 5px;">
                     <div class="error-message" id="otpError"></div>
                 </div>
-
                 <div class="timer" id="timerDisplay"></div>
-
                 <br>
-
-        <div class="actions"> 
-            <button type="submit" id="submitBtn">Verificar Código</button>
-            <a href="index.html" class="button" style="text-decoration: none;">Voltar</a>
-            <button type="button" class="resend-btn" id="resendBtn" disabled>Reenviar Código</button>
-        </div>
+                <button type="submit" id="submitBtn">Verificar</button>
             </form>
-        </div>
-
-        <div id="loader">
-            <img src="imagem/iaxeiPAY - Sem fundo.png" class="logo" id="logo1">
-            <img src="imagem/iaxeiPLACE - Sem fundo.png" class="logo" id="logo2">
-            <img src="imagem/iaxeiTUR - Sem fundo.png" class="logo" id="logo3">
         </div>
     </div>
 
-    <script src="js/loader.js"></script>
-    <script src="js/utils.js"></script>
-    <script src="js/verify-otp.js"></script>
+    <script src="./js/loader.js"></script>
+    <script src="./js/utils.js" type="module"></script>
+    <script src="./js/verify-otp.js" type="module"></script>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const config = {
-            endpoint: "/phone-verify",
-            type: "phone",
-            formId: "verifyForm",
-            inputId: "otpInput",
-            submitBtnId: "submitBtn",
-            resendBtnId: "resendBtn",
-            timerElementId: "timerDisplay",
-            errorElementId: "otpError"
-        };
+    <script type="module">
+        import { OTPVerifier } from './js/verify-otp.js';
+        import { getSession } from './js/utils.js';
 
-        window.otpVerifier = new OTPVerifier("phone", config);
-    });
+        document.addEventListener('DOMContentLoaded', function () {
+            // Recupera a sessão para pegar o ID
+            const session = getSession();
+            if (!session || !session.session_id) {
+                alert("Sessão não encontrada. Registre-se novamente.");
+                window.location.href = 'register.html';
+                return;
+            }
+
+            // Descobre se é Phone (WhatsApp) ou Email pela URL
+            const params = new URLSearchParams(window.location.search);
+            const type = params.get('type') || 'phone';
+            
+            // Configura textos e endpoints dinamicamente
+            const methodInput = document.getElementById('verificationMethod');
+            const subTitle = document.getElementById('headerSubtitle');
+            let endpoint = '';
+
+            if (type === 'phone') {
+                methodInput.value = 'WhatsApp';
+                subTitle.textContent = 'Enviado para seu WhatsApp';
+                // Endpoint correto conforme access.py para Telefone
+                endpoint = `/${session.session_id}/verify-phone`;
+            } else {
+                methodInput.value = 'E-mail';
+                subTitle.textContent = 'Enviado para seu E-mail';
+                // Endpoint correto conforme access.py para Email
+                endpoint = `/${session.session_id}/verify-email`;
+            }
+
+            // Inicia o verificador
+            const config = {
+                endpoint: endpoint,
+                type: type,
+                formId: 'verifyForm',
+                inputId: 'otpInput',
+                submitBtnId: 'submitBtn',
+                resendBtnId: 'resendBtn',
+                timerElementId: 'timerDisplay',
+                errorElementId: 'otpError'
+            };
+
+            window.otpVerifier = new OTPVerifier(type, config);
+        });
     </script>
-
 </body>
 </html>
-

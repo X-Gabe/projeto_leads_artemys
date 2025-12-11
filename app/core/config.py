@@ -1,6 +1,7 @@
 """Configuration management with Pydantic validation"""
 import os
-from pydantic import BaseSettings, validator
+from pydantic_settings import BaseSettings
+from pydantic import validator
 
 class Settings(BaseSettings):
     """Application settings with environment validation"""
@@ -42,6 +43,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = '.env'
         case_sensitive = True
+        extra = 'ignore'
     
     @validator('SECRET_KEY')
     def validate_secret_key(cls, v):

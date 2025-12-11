@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # Entry point for the application
 
-from app import create_app
+from app.app import create_app
 import os
 
 if __name__ == "__main__":

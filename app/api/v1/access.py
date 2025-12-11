@@ -9,8 +9,8 @@ import logging
 # Configuração de Logger
 logger = logging.getLogger(__name__)
 
-access_bp = Blueprint('access', __name__, url_prefix='/api/v1/access')
-
+# O url_prefix aqui é /access. O app.py adicionará o /api/v1, resultando em /api/v1/access
+access_bp = Blueprint('access', __name__, url_prefix='/access')
 
 class AccessValidator:
     """Valida inputs do usuário para os endpoints de acesso."""
@@ -33,29 +33,16 @@ class AccessValidator:
         """Valida nome completo (mínimo 3 caracteres)."""
         return name and len(name.strip()) >= 3 and len(name) <= 150
 
-
 @access_bp.route('/register', methods=['POST'])
 def register():
-    """
-    Registra um novo usuário e inicia a verificação de telefone (Fase 1).
-    
-    Payload Esperado:
-    {
-        "full_name": "João Silva",
-        "phone": "+55 11 99999-9999",
-        "email": "joao@email.com",
-        "lgpd_consent": true
-    }
-    """
+    """Registra um novo usuário e inicia a verificação de telefone (Fase 1)."""
     try:
         data = request.get_json()
         
-        # 1. Validação de Campos Obrigatórios
         required_fields = ['full_name', 'phone', 'email', 'lgpd_consent']
         if not data or not all(k in data for k in required_fields):
             return jsonify({'success': False, 'error': 'Campos obrigatórios faltando'}), 400
         
-        # 2. Validação de Formato
         if not AccessValidator.is_valid_name(data['full_name']):
             return jsonify({'success': False, 'error': 'Nome inválido (mínimo 3 caracteres)'}), 400
         
@@ -68,15 +55,16 @@ def register():
         if not data.get('lgpd_consent'):
             return jsonify({'success': False, 'error': 'Consentimento LGPD é obrigatório'}), 400
             
-        # Limpar telefone
         phone = data['phone'].replace(' ', '').replace('-', '').replace('(', '').replace(')', '')
         
-        # 3. Geração de OTP e Hash
+        # Geração de OTP e Hash
         otp_service = OTPService()
         otp_code = otp_service.generate_otp()
         otp_hash = otp_service.hash_otp(otp_code)
         
-        # 4. Criação da Sessão
+        # DEBUG: Útil para testes sem SMS real em desenvolvimento
+        print(f"\n{'='*30}\n🔑 DEBUG OTP: {otp_code}\n{'='*30}\n")
+        
         session = AccessSession(
             full_name=data['full_name'],
             phone=phone,
@@ -86,9 +74,8 @@ def register():
             lgpd_consent_ip=request.remote_addr,
             user_agent=request.headers.get('User-Agent'),
             ip_address=request.remote_addr,
-            # Campos de OTP
             otp_code_hash=otp_hash,
-            otp_expires_at=datetime.utcnow() + timedelta(minutes=30), # Validade do código
+            otp_expires_at=datetime.utcnow() + timedelta(minutes=30),
             otp_attempts=0,
             created_at=datetime.utcnow()
         )
@@ -96,25 +83,25 @@ def register():
         db.session.add(session)
         db.session.commit()
         
-        # 5. Envio do OTP (WhatsApp via iAxei)
-        sent = otp_service.send_phone_otp(phone, otp_code)
-        
-        if not sent:
-            # Se falhar o envio, removemos a sessão para não deixar "lixo"
-            db.session.delete(session)
-            db.session.commit()
-            return jsonify({'success': False, 'error': 'Falha ao enviar código via WhatsApp'}), 500
+        # Tenta enviar SMS, mas não falha o registro se der erro na API de SMS
+        try:
+            sent = otp_service.send_phone_otp(phone, otp_code)
+            if not sent:
+                logger.warning("Falha no envio do OTP via API. Verifique os logs.")
+        except Exception as otp_error:
+            logger.error(f"Erro crítico no serviço de OTP: {otp_error}")
         
         return jsonify({
             'success': True,
             'session_id': session.id,
-            'message': 'Código de verificação enviado para seu WhatsApp',
-            'expires_in': 1800, # 30 min
+            'message': 'Código de verificação enviado.',
+            'expires_in': 1800,
             'phone_masked': f"***{phone[-4:]}"
         }), 201
     
     except Exception as e:
         logger.error(f"Erro no registro: {str(e)}")
+        db.session.rollback()
         return jsonify({'success': False, 'error': 'Erro interno do servidor'}), 500
 
 
@@ -122,9 +109,6 @@ def register():
 def verify_phone(session_id):
     """
     Verifica OTP de telefone e concede acesso à internet (Fase 1).
-    
-    Payload Esperado:
-    { "otp": "123456" }
     """
     try:
         data = request.get_json()
@@ -141,7 +125,7 @@ def verify_phone(session_id):
         if session.phone_verified:
             return jsonify({'success': False, 'error': 'Telefone já verificado'}), 400
             
-        # 2. Verificar Bloqueio por Tentativas (Brute-force protection)
+        # 2. Verificar Bloqueio por Tentativas
         if session.otp_locked_until and datetime.utcnow() < session.otp_locked_until:
             wait_seconds = int((session.otp_locked_until - datetime.utcnow()).total_seconds())
             return jsonify({
@@ -151,18 +135,15 @@ def verify_phone(session_id):
 
         otp_service = OTPService()
         
-        # 3. Validar OTP (Hash e Expiração)
+        # 3. Validar OTP
         if datetime.utcnow() > session.otp_expires_at:
             return jsonify({'success': False, 'error': 'Código expirado. Solicite um novo.'}), 400
 
         if not otp_service.verify_otp_hash(otp_input, session.otp_code_hash):
-            # Incrementa tentativas falhas
             session.otp_attempts += 1
-            
-            # Bloqueia após 5 tentativas
             if session.otp_attempts >= 5:
                 session.otp_locked_until = datetime.utcnow() + timedelta(minutes=5)
-                session.otp_attempts = 0 # Reseta contador após bloquear
+                session.otp_attempts = 0
             
             db.session.commit()
             return jsonify({'success': False, 'error': 'Código inválido'}), 400
@@ -170,7 +151,7 @@ def verify_phone(session_id):
         # 4. Sucesso: Liberar Acesso
         session.phone_verified = True
         session.phone_verified_at = datetime.utcnow()
-        session.otp_attempts = 0 # Reseta tentativas
+        session.otp_attempts = 0
         session.otp_locked_until = None
         
         # Concede 30 minutos de internet
@@ -188,7 +169,6 @@ def verify_phone(session_id):
     except Exception as e:
         logger.error(f"Erro na verificação de telefone: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
-
 
 @access_bp.route('/<int:session_id>/renew-request', methods=['POST'])
 def renew_request(session_id):

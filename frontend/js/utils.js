@@ -1,4 +1,4 @@
-const API_BASE = '/api/v1/access';
+const API_BASE = '/api/v1';
 
 async function apiCall(endpoint, method = 'POST', data = null) {
     try {
@@ -9,17 +9,22 @@ async function apiCall(endpoint, method = 'POST', data = null) {
 
         if (data) options.body = JSON.stringify(data);
 
-        const response = await fetch(`${API_BASE}${endpoint}`, options);
+        // Garante que a URL seja montada corretamente
+        const url = `${API_BASE}${endpoint}`;
+        
+        console.log(`[API Call] ${method} ${url}`); // Log para debug
+
+        const response = await fetch(url, options);
         const result = await response.json();
 
         if (!response.ok) {
-            throw new Error(result.error || 'API error');
+            throw new Error(result.error || 'Erro na comunicação com o servidor');
         }
 
         return result;
 
     } catch (error) {
-        console.error('API error:', error);
+        console.error('API Error:', error);
         throw error;
     }
 }
@@ -48,28 +53,65 @@ function formatPhone(phone) {
 }
 
 function showError(message) {
-    const alert = document.createElement('div');
-    alert.className = 'alert alert-danger';
+    // Procura div de erro existente ou cria uma nova
+    let alert = document.getElementById('alert-box');
+    if (!alert) {
+        alert = document.createElement('div');
+        alert.id = 'alert-box';
+        alert.style.position = 'fixed';
+        alert.style.top = '20px';
+        alert.style.left = '50%';
+        alert.style.transform = 'translateX(-50%)';
+        alert.style.zIndex = '9999';
+        alert.style.padding = '15px 20px';
+        alert.style.borderRadius = '8px';
+        alert.style.fontWeight = 'bold';
+        document.body.appendChild(alert);
+    }
+    
+    alert.className = 'error-message'; // Adicione estilo CSS para .error-message
+    alert.style.backgroundColor = '#ef4444';
+    alert.style.color = 'white';
     alert.textContent = message;
-    document.body.insertBefore(alert, document.body.firstChild);
-    setTimeout(() => alert.remove(), 4000);
+    alert.style.display = 'block';
+    
+    setTimeout(() => { alert.style.display = 'none'; }, 4000);
 }
 
 function showSuccess(message) {
-    const alert = document.createElement('div');
-    alert.className = 'alert alert-success';
+    let alert = document.getElementById('alert-box');
+    if (!alert) {
+        alert = document.createElement('div');
+        alert.id = 'alert-box';
+        alert.style.position = 'fixed';
+        alert.style.top = '20px';
+        alert.style.left = '50%';
+        alert.style.transform = 'translateX(-50%)';
+        alert.style.zIndex = '9999';
+        alert.style.padding = '15px 20px';
+        alert.style.borderRadius = '8px';
+        alert.style.fontWeight = 'bold';
+        document.body.appendChild(alert);
+    }
+
+    alert.className = 'success-message';
+    alert.style.backgroundColor = '#22c55e';
+    alert.style.color = 'white';
     alert.textContent = message;
-    document.body.insertBefore(alert, document.body.firstChild);
-    setTimeout(() => alert.remove(), 2500);
+    alert.style.display = 'block';
+
+    setTimeout(() => { alert.style.display = 'none'; }, 2500);
 }
 
 function setLoading(button, loading = true) {
     if (!button) return;
 
     if (loading) {
-        button.dataset.originalText = button.textContent;
+        if (!button.dataset.originalText) {
+            button.dataset.originalText = button.textContent;
+        }
         button.disabled = true;
-        button.textContent = 'Carregando...';
+        button.textContent = 'Aguarde...';
     } else {
         button.disabled = false;
         button.textContent = button.dataset.originalText || 'Enviar';
@@ -78,6 +120,8 @@ function setLoading(button, loading = true) {
 
 function startOTPTimer(duration, callback) {
     let remaining = duration;
+    callback(remaining); // Chamada inicial
+    
     const timer = setInterval(() => {
         remaining--;
         callback(remaining);
@@ -86,4 +130,13 @@ function startOTPTimer(duration, callback) {
     return timer;
 }
 
-export { apiCall, saveSession, getSession, clearSession, validatePhone, formatPhone, showError, showSuccess, setLoading, startOTPTimer };
+export { apiCall,
+    saveSession,
+    getSession,
+    clearSession,
+    validatePhone,
+    formatPhone,
+    showError,
+    showSuccess,
+    setLoading, 
+    startOTPTimer };

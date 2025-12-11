@@ -1,1 +1,127 @@
-"""\nMiddleware para logging e auditoria de requisições HTTP\nIntegra com o AuditLogger para rastrear todas as atividades\n"""\n\nfrom flask import request, g\nfrom functools import wraps\nfrom datetime import datetime\nimport time\nimport uuid\nfrom services.audit_logger import audit_logger\n\ndef setup_logging_middleware(app):\n    """Registrar middleware de logging na aplicação Flask"""\n    \n    @app.before_request\n    def log_request_start():\n        """Registrar início da requisição"""\n        g.start_time = time.time()\n        g.request_id = str(uuid.uuid4())\n        \n        # Log da requisição HTTP\n        request_info = {\n            'request_id': g.request_id,\n            'method': request.method,\n            'path': request.path,\n            'source_ip': get_client_ip(),\n            'user_agent': request.headers.get('User-Agent', 'unknown')\n        }\n        \n        audit_logger.log_http_request(request_info)\n    \n    @app.after_request\n    def log_request_end(response):\n        """Registrar fim da requisição"""\n        if hasattr(g, 'start_time'):\n            response_time_ms = (time.time() - g.start_time) * 1000\n            \n            request_info = {\n                'request_id': getattr(g, 'request_id', 'unknown'),\n                'method': request.method,\n                'path': request.path,\n                'status_code': response.status_code,\n                'response_time_ms': int(response_time_ms),\n                'source_ip': get_client_ip(),\n                'user_agent': request.headers.get('User-Agent', 'unknown')\n            }\n            \n            # Log de requisição concluída\n            audit_logger.log_http_request(request_info)\n        \n        return response\n\ndef log_activity(activity_type: str):\n    """Decorator para registrar atividades de usuários"""\n    def decorator(f):\n        @wraps(f)\n        def decorated_function(*args, **kwargs):\n            user_id = request.args.get('user_id') or request.json.get('user_id') if request.is_json else 'anonymous'\n            \n            # Log de tentativa\n            metadata = {\n                'session_id': getattr(g, 'request_id', 'unknown'),\n                'ip_address': get_client_ip(),\n                'endpoint': request.path,\n                'method': request.method\n            }\n            \n            audit_logger.log_user_activity(user_id, activity_type, **metadata)\n            \n            try:\n                result = f(*args, **kwargs)\n                return result\n            except Exception as e:\n                # Log de erro\n                audit_logger.log_security_event(\n                    event_type=f'{activity_type}_ERROR',\n                    severity='HIGH',\n                    details={\n                        'user_id': user_id,\n                        'error': str(e),\n                        'endpoint': request.path\n                    }\n                )\n                raise\n        return decorated_function\n    return decorator\n\ndef log_otp_attempt(otp_type: str):\n    """Decorator específico para rastrear tentativas de OTP"""\n    def decorator(f):\n        @wraps(f)\n        def decorated_function(*args, **kwargs):\n            user_id = request.json.get('user_id') if request.is_json else request.args.get('user_id')\n            ip_address = get_client_ip()\n            \n            try:\n                result = f(*args, **kwargs)\n                \n                # Log de sucesso\n                audit_logger.log_otp_attempt(user_id, otp_type, success=True, ip_address=ip_address)\n                \n                return result\n            except Exception as e:\n                # Log de falha\n                audit_logger.log_otp_attempt(user_id, otp_type, success=False, ip_address=ip_address)\n                \n                # Verificar força bruta\n                check_otp_brute_force(user_id, ip_address)\n                raise\n        return decorated_function\n    return decorator\n\ndef check_otp_brute_force(user_id: str, ip_address: str, threshold: int = 5, window_minutes: int = 10):\n    """Verificar padrões de força bruta em OTP"""\n    # Este é um placeholder - implementação completa seria com Redis/DynamoDB\n    # Para rastrear tentativas e bloquear após threshold\n    pass\n\ndef get_client_ip() -> str:\n    """Obter IP real do cliente (considerando proxies)"""\n    if request.headers.get('X-Forwarded-For'):\n        return request.headers.get('X-Forwarded-For').split(',')[0].strip()\n    elif request.headers.get('X-Real-IP'):\n        return request.headers.get('X-Real-IP')\n    else:\n        return request.remote_addr
+"""
+Middleware para logging e auditoria de requisições HTTP
+Integra com o AuditLogger para rastrear todas as atividades
+"""
+
+from flask import request, g
+from functools import wraps
+from datetime import datetime
+import time
+import uuid
+# Correção do import para usar caminho absoluto
+from app.services.audit_logger import audit_logger
+
+def setup_logging_middleware(app):
+    """Registrar middleware de logging na aplicação Flask"""
+    
+    @app.before_request
+    def log_request_start():
+        """Registrar início da requisição"""
+        g.start_time = time.time()
+        g.request_id = str(uuid.uuid4())
+        
+        # Log da requisição HTTP
+        request_info = {
+            'request_id': g.request_id,
+            'method': request.method,
+            'path': request.path,
+            'source_ip': get_client_ip(),
+            'user_agent': request.headers.get('User-Agent', 'unknown')
+        }
+        
+        audit_logger.log_http_request(request_info)
+    
+    @app.after_request
+    def log_request_end(response):
+        """Registrar fim da requisição"""
+        if hasattr(g, 'start_time'):
+            response_time_ms = (time.time() - g.start_time) * 1000
+            
+            request_info = {
+                'request_id': getattr(g, 'request_id', 'unknown'),
+                'method': request.method,
+                'path': request.path,
+                'status_code': response.status_code,
+                'response_time_ms': int(response_time_ms),
+                'source_ip': get_client_ip(),
+                'user_agent': request.headers.get('User-Agent', 'unknown')
+            }
+            
+            # Log de requisição concluída
+            audit_logger.log_http_request(request_info)
+        
+        return response
+
+def log_activity(activity_type: str):
+    """Decorator para registrar atividades de usuários"""
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            user_id = 'anonymous'
+            if request.is_json and request.json:
+                user_id = request.json.get('user_id', 'anonymous')
+            elif request.args.get('user_id'):
+                user_id = request.args.get('user_id')
+            
+            # Log de tentativa
+            metadata = {
+                'session_id': getattr(g, 'request_id', 'unknown'),
+                'ip_address': get_client_ip(),
+                'endpoint': request.path,
+                'method': request.method
+            }
+            
+            audit_logger.log_user_activity(user_id, activity_type, **metadata)
+            
+            try:
+                result = f(*args, **kwargs)
+                return result
+            except Exception as e:
+                # Log de erro
+                audit_logger.log_security_event(
+                    event_type=f'{activity_type}_ERROR',
+                    severity='HIGH',
+                    details={
+                        'user_id': user_id,
+                        'error': str(e),
+                        'endpoint': request.path
+                    }
+                )
+                raise
+        return decorated_function
+    return decorator
+
+def log_otp_attempt(otp_type: str):
+    """Decorator específico para rastrear tentativas de OTP"""
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            user_id = 'unknown'
+            if request.is_json and request.json:
+                user_id = request.json.get('user_id', 'unknown')
+            elif request.args.get('user_id'):
+                user_id = request.args.get('user_id')
+
+            ip_address = get_client_ip()
+            
+            try:
+                result = f(*args, **kwargs)
+                audit_logger.log_otp_attempt(user_id, otp_type, success=True, ip_address=ip_address)
+                return result
+            except Exception as e:
+                audit_logger.log_otp_attempt(user_id, otp_type, success=False, ip_address=ip_address)
+                check_otp_brute_force(user_id, ip_address)
+                raise
+        return decorated_function
+    return decorator
+
+def check_otp_brute_force(user_id: str, ip_address: str, threshold: int = 5, window_minutes: int = 10):
+    pass
+
+def get_client_ip() -> str:
+    if request.headers.get('X-Forwarded-For'):
+        return request.headers.get('X-Forwarded-For').split(',')[0].strip()
+    elif request.headers.get('X-Real-IP'):
+        return request.headers.get('X-Real-IP')
+    else:
+        return request.remote_addr
