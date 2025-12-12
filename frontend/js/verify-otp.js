@@ -1,132 +1,170 @@
-import { apiCall, showError, showSuccess, startOTPTimer, setLoading, getSession } from './utils.js';
+import { apiCall, showError, showSuccess, startOTPTimer, setLoading, validatePhone, formatPhone } from './utils.js';
 
 class OTPVerifier {
-    constructor() {
+
+    constructor(type, config = {}) {
+        this.type = type;  
+        this.endpoint = config.endpoint || '/phone-verify';
+        this.formId = config.formId;
+        this.inputId = config.inputId;
+        this.submitBtnId = config.submitBtnId;
+        this.resendBtnId = config.resendBtnId;
+        this.timerElementId = config.timerElementId;
+
+        this.otpLength = 6;
+        this.timerDuration = 300;
+        this.maxAttempts = 3;
+        this.attempts = 0;
+
         this.init();
     }
 
     init() {
-        // Detecta o tipo (phone ou email) pela URL. Ex: verify-otp.html?type=email
-        const urlParams = new URLSearchParams(window.location.search);
-        this.type = urlParams.get('type') || 'phone';
-        
-        // Recupera a sessão salva no registro
-        this.session = getSession();
-        if (!this.session || !this.session.session_id) {
-            showError("Sessão não encontrada. Redirecionando...");
-            setTimeout(() => window.location.href = 'register.html', 2000);
-            return;
-        }
+        const form = document.getElementById(this.formId);
+        const resendBtn = document.getElementById(this.resendBtnId);
+        const otpInput = document.getElementById(this.inputId);
 
-        this.setupUI();
-        
-        // Configura formulário
-        const form = document.getElementById('verifyForm');
         if (form) form.addEventListener('submit', (e) => this.handleSubmit(e));
-        
-        // Configura botão de reenvio
-        const resendBtn = document.getElementById('resendBtn');
-        if (resendBtn) resendBtn.addEventListener('click', () => this.handleResend());
+        if (resendBtn) resendBtn.addEventListener('click', () => this.requestNewOTP());
 
-        // Inicia timer
-        this.startTimer();
-    }
-
-    setupUI() {
-        // Ajusta textos da tela dependendo se é SMS ou Email
-        const methodLabel = document.getElementById('methodLabel');
-        const instruction = document.getElementById('headerSubtitle');
-        
-        if (this.type === 'email') {
-            if (methodLabel) methodLabel.value = "E-mail"; // Input readonly
-            if (instruction) instruction.textContent = `Digite o código enviado para ${this.session.email || 'seu e-mail'}`;
-        } else {
-            if (methodLabel) methodLabel.value = "WhatsApp";
-            if (instruction) instruction.textContent = `Digite o código enviado para ${this.session.phone || 'seu telefone'}`;
+        if (otpInput) {
+            otpInput.addEventListener('input', (e) => this.validateInput(e));
+            otpInput.addEventListener('keydown', (e) => this.handleKeydown(e));
         }
     }
 
     async handleSubmit(e) {
         e.preventDefault();
-        const otpInput = document.getElementById('otpInput');
-        const otp = otpInput.value.trim();
-        const submitBtn = document.getElementById('submitBtn');
 
-        if (otp.length !== 6) {
-            showError("O código deve ter 6 dígitos.");
+        const phoneInput = document.getElementById("phone");
+        const otpInput = document.getElementById(this.inputId);
+
+        const rawPhone = phoneInput.value.trim();
+        const otp = otpInput.value.trim();
+
+        if (!validatePhone(rawPhone)) {
+            showError("Telefone inválido.");
             return;
         }
 
-        try {
-            setLoading(submitBtn, true);
-            
-            // Monta a URL correta: /access/123/verify-phone ou /access/123/verify-email
-            const endpoint = `/access/${this.session.session_id}/verify-${this.type}`;
-            
-            const result = await apiCall(endpoint, 'POST', { otp });
+        if (!this.validateOTP(otp)) {
+            showError(`Código inválido. Digite ${this.otpLength} dígitos.`);
+            return;
+        }
 
-            if (result.success) {
-                showSuccess(result.message || "Verificado com sucesso!");
+        if (this.attempts >= this.maxAttempts) {
+            showError(`Máximo de tentativas (${this.maxAttempts}) excedido.`);
+            return;
+        }
+
+        const phone = formatPhone(rawPhone);
+
+        try {
+            const submitBtn = document.getElementById(this.submitBtnId);
+            setLoading(submitBtn, true);
+
+            const response = await apiCall(this.endpoint, 'POST', { phone, otp });
+
+            if (response.status === 'success') {
+                showSuccess("Código verificado com sucesso!");
                 setTimeout(() => {
-                    // Redireciona conforme resposta do backend ou padrão
-                    window.location.href = result.redirect || 'success.html';
-                }, 1500);
+                    window.location.href = response.redirect || "./success.html";
+                }, 1200);
+            } else {
+                this.attempts++;
+                showError(response.message || "Falha na verificação.");
             }
-        } catch (error) {
-            showError(error.message);
+
+        } catch (err) {
+            this.attempts++;
+            showError("Erro ao verificar código: " + err.message);
+
         } finally {
+            const submitBtn = document.getElementById(this.submitBtnId);
             setLoading(submitBtn, false);
         }
     }
 
-    async handleResend() {
-        const resendBtn = document.getElementById('resendBtn');
-        try {
-            // Lógica de reenvio
-            if (this.type === 'phone') {
-                // Backend não tem rota explícita de "resend SMS", sugerimos reiniciar para segurança
-                // ou implemente um endpoint específico se necessário.
-                showError("Para reenviar via WhatsApp, por favor reinicie o processo.");
-                setTimeout(() => window.location.href = 'register.html', 2000);
-                return;
-            } 
-            
-            // Para e-mail, usamos o renew-request que dispara o email
-            setLoading(resendBtn, true);
-            const endpoint = `/access/${this.session.session_id}/renew-request`;
-            
-            await apiCall(endpoint, 'POST', {});
-            
-            showSuccess("Novo código enviado!");
-            this.startTimer();
+    async requestNewOTP() {
+        const phoneInput = document.getElementById("phone");
+        const rawPhone = phoneInput.value.trim();
 
-        } catch (error) {
-            showError(error.message);
+        if (!validatePhone(rawPhone)) {
+            showError("Informe um telefone válido antes de reenviar.");
+            return;
+        }
+
+        const phone = formatPhone(rawPhone);
+
+        try {
+            const resendBtn = document.getElementById(this.resendBtnId);
+            setLoading(resendBtn, true);
+
+            const response = await apiCall(`${this.endpoint}/resend`, 'POST', { phone });
+
+            if (response.status === 'success') {
+                showSuccess("Novo código enviado!");
+                this.attempts = 0;
+                document.getElementById(this.inputId).value = "";
+                this.startTimer();
+            } else {
+                showError(response.message);
+            }
+
+        } catch (err) {
+            showError("Erro ao gerar novo código.");
         } finally {
+            const resendBtn = document.getElementById(this.resendBtnId);
             setLoading(resendBtn, false);
         }
     }
 
+    validateOTP(otp) {
+        return /^\d{6}$/.test(otp);
+    }
+
+    validateInput(e) {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, this.otpLength);
+    }
+
+    handleKeydown(e) {
+        if (e.key === "Enter") {
+            this.handleSubmit({ preventDefault: () => {} });
+        }
+    }
+
     startTimer() {
-        const timerDisplay = document.getElementById('timerDisplay');
-        const resendBtn = document.getElementById('resendBtn');
-        if(resendBtn) resendBtn.disabled = true;
-        
-        // 5 minutos (300s)
-        startOTPTimer(300, (remaining) => {
-            const m = Math.floor(remaining / 60);
-            const s = remaining % 60;
-            if(timerDisplay) timerDisplay.textContent = `${m}:${s < 10 ? '0'+s : s}`;
-            
+        const timerElement = document.getElementById(this.timerElementId);
+        const resendBtn = document.getElementById(this.resendBtnId);
+
+        resendBtn.disabled = true;
+
+        startOTPTimer(this.timerDuration, (remaining) => {
+            const minutes = Math.floor(remaining / 60);
+            const seconds = remaining % 60;
+
+            timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+
             if (remaining <= 0) {
-                if(timerDisplay) timerDisplay.textContent = "Código expirado";
-                if(resendBtn) resendBtn.disabled = false;
+                timerElement.textContent = "Código expirado";
+                resendBtn.disabled = false;
             }
         });
     }
 }
 
-// Inicializa quando o DOM estiver pronto
-document.addEventListener('DOMContentLoaded', () => {
-    new OTPVerifier();
+window.addEventListener("DOMContentLoaded", () => {
+    const config = {
+        endpoint: "/phone-verify",
+        type: "phone",
+        formId: "verifyForm",
+        inputId: "otpInput",
+        submitBtnId: "submitBtn",
+        resendBtnId: "resendBtn",
+        timerElementId: "timerDisplay"
+    };
+
+    window.otpVerifier = new OTPVerifier("phone", config);
 });
+
+export { OTPVerifier };

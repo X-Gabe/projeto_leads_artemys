@@ -17,18 +17,25 @@
     <header class="navbar">
         <div class="logo"><img src="imagem/logo_iaxei.b479cfcd.svg" alt="Logo"></div>
 
-        <nav>
+        <nav class="menu">
             <a href="#">Sobre nós</a>
-            <a href="#">Soluções</a>
             <a href="#">Benefícios</a>
-            <a href="index.html">Acessar Wi-Fi</a>
         </nav>
 
         <div class="nav-right">
-            <a class="btn-outline" href="#">Acessar conta</a>
+            <a class="btn-outline" href="#">Acessar Wi-Fi</a>
             <a class="btn-filled" href="#">Fale conosco</a>
         </div>
+
+        <div class="mobile-menu-btn" id="menuBtn">☰</div>
     </header>
+
+    <div class="mobile-menu" id="mobileMenu">
+        <a href="#">Sobre nós</a>
+        <a href="#">Benefícios</a>
+        <a href="#">Acessar Wi-Fi</a>
+        <a href="#">Fale conosco</a>
+    </div>
 
     <section class="hero">
         <div class="hero-text">
@@ -52,16 +59,25 @@
             <img src="imagem/img_womman_hero.avif" alt="Pessoa usando celular">
 
             <div class="floating-card card1">
-                <img src="https://img.icons8.com/ios/50/bot.png" alt="Icone Bot"/>
+                <img src="https://img.icons8.com/ios/50/bot.png" alt="Icone Bot" />
                 <span>Tudo automatizado</span>
             </div>
 
             <div class="floating-card card2">
-                <img src="https://img.icons8.com/ios/50/money.png" alt="Icone Dinheiro"/>
+                <img src="https://img.icons8.com/ios/50/money.png" alt="Icone Dinheiro" />
                 <span>Reduza custos</span>
             </div>
         </div>
     </section>
 
+    <script>
+        const btn = document.getElementById("menuBtn");
+        const menu = document.getElementById("mobileMenu");
+
+        btn.addEventListener("click", () => {
+            menu.classList.toggle("open");
+        });
+    </script>
 </body>
+
 </html>
