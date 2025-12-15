@@ -1,61 +1,79 @@
-// ======================================================
-//  email.js
-//  Lógica da tela de cadastro de e-mail
-// ======================================================
-
-// Referências aos elementos
 const form = document.getElementById("emailForm");
 const emailInput = document.getElementById("emailInput");
+const otpInput = document.getElementById("otpInput");
+const otpField = document.getElementById("otpField");
 const errorBox = document.getElementById("errorMessage");
 const loader = document.getElementById("loader");
+const stepText = document.getElementById("stepText");
+const submitBtn = document.getElementById("submitBtn");
+const lgpdConsent = document.getElementById("lgpdConsent");
 
-// ----------------------------------------------------------
-// Listener principal — ocorre ao enviar o formulário
-// ----------------------------------------------------------
+let step = "email"; // email | otp
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  errorBox.textContent = "";
 
-  const email = emailInput.value.trim();
-
-  // ------------------------------------------------------
-  // Validação simples para evitar requisição desnecessária
-  // ------------------------------------------------------
-  if (!email || !email.includes("@") || !email.includes(".")) {
-    errorBox.textContent = "Insira um e-mail válido.";
+  if (!lgpdConsent.checked) {
+    errorBox.textContent = "Você precisa aceitar os termos para continuar.";
     return;
   }
 
-  // Limpa erro anterior
-  errorBox.textContent = "";
-
-  // Mostra animação de carregamento
   loader.style.display = "flex";
 
   try {
-    // ------------------------------------------------------
-    // Envia o e-mail ao backend para iniciar o envio do OTP
-    // ------------------------------------------------------
-    const response = await fetch("/api/v1/access/email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
+    if (step === "email") {
+      const email = emailInput.value.trim();
 
-    const result = await response.json();
+      if (!email || !email.includes("@")) {
+        throw "Insira um e-mail válido.";
+      }
 
-    if (result.success) {
-      // Redireciona para verificação OTP
-      window.location.href = "verify_otp.html?type=email";
+      const res = await fetch("/api/v1/access/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+
+      const result = await res.json();
+
+      if (!result.success) {
+        throw result.message || "Erro ao enviar o código.";
+      }
+
+      step = "otp";
+      otpField.style.display = "block";
+      emailInput.disabled = true;
+      submitBtn.textContent = "Confirmar código";
+      stepText.textContent =
+        "Enviamos um código para seu e-mail. Digite abaixo para confirmar.";
+
     } else {
-      errorBox.textContent =
-        result.message || "Não foi possível continuar. Tente novamente.";
+      const otp = otpInput.value.trim();
+      const email = emailInput.value.trim();
+
+      if (otp.length !== 6) {
+        throw "O código deve conter 6 dígitos.";
+      }
+
+      const res = await fetch("/api/v1/access/email/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp })
+      });
+
+      const result = await res.json();
+
+      if (!result.success) {
+        throw result.message || "Código incorreto.";
+      }
+
+      window.location.href = "success.html";
     }
 
   } catch (err) {
-    // Erro de rede / servidor
-    errorBox.textContent = "Erro de conexão. Tente novamente.";
+    errorBox.textContent = err;
+  } finally {
+    loader.style.display = "none";
   }
-
-  // Oculta loader após finalizar fluxo
-  loader.style.display = "none";
 });
